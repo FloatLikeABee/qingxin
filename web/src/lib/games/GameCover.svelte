@@ -1,5 +1,8 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import type { GameCoverArt } from './catalog';
+	import { blit } from './pixel/stage';
+	import { paintStamp, STAMP_SIZE } from './pixel/stamp';
 
 	let {
 		cover,
@@ -10,6 +13,21 @@
 		title: string;
 		class?: string;
 	} = $props();
+
+	let stampEl = $state<HTMLCanvasElement | null>(null);
+	const pixel = $derived(
+		cover.motif === 'garden' || cover.motif === 'cloud' || cover.motif === 'shelf' || cover.motif === 'cook'
+	);
+
+	onMount(() => {
+		if (!pixel || !stampEl) return;
+		const buf = paintStamp(cover.motif);
+		const ctx = stampEl.getContext('2d');
+		if (!buf || !ctx) return;
+		stampEl.width = STAMP_SIZE;
+		stampEl.height = STAMP_SIZE;
+		blit(ctx, buf, STAMP_SIZE, STAMP_SIZE);
+	});
 </script>
 
 <div
@@ -19,7 +37,9 @@
 >
 	<div class="cover-sky"></div>
 	<div class="cover-ground"></div>
-	{#if cover.motif === 'store'}
+	{#if pixel}
+		<canvas bind:this={stampEl} class="stamp" aria-hidden="true"></canvas>
+	{:else if cover.motif === 'store'}
 		<div class="store-build">
 			<div class="store-sign">{title}</div>
 			<div class="store-awning"></div>
@@ -65,6 +85,17 @@
 <style>
 	.game-cover {
 		background: var(--cover-sky);
+	}
+
+	.stamp {
+		position: absolute;
+		left: 50%;
+		top: 46%;
+		width: 96px;
+		height: 96px;
+		transform: translate(-50%, -50%);
+		image-rendering: pixelated;
+		image-rendering: crisp-edges;
 	}
 
 	.cover-sky {

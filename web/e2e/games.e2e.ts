@@ -221,6 +221,45 @@ test('garden care, bugs, harvest, and desktop pot taps', async ({ page }) => {
 	await page.screenshot({ path: 'screenshots/garden-play-glass-1280.png' });
 });
 
+test('pixel toys keep hard edges and the water button outside the picture', async ({ page }) => {
+	await boot(page);
+	for (const view of [
+		{ width: 390, height: 844 },
+		{ width: 1280, height: 800 }
+	]) {
+		await page.setViewportSize(view);
+		await page.goto('/modules/games/window-garden/play', { waitUntil: 'networkidle' });
+		const canvas = page.locator('canvas[aria-label="窗前庭园"]');
+		await expect(canvas).toHaveAttribute('width', '192');
+		await expect(canvas).toHaveAttribute('data-ready', '1');
+		const water = page.getByRole('button', { name: '浇水' });
+		const waterBox = await water.boundingBox();
+		const canvasBox = await canvas.boundingBox();
+		expect(waterBox && waterBox.height).toBeGreaterThanOrEqual(44);
+		expect(waterBox && canvasBox && waterBox.y).toBeGreaterThanOrEqual(canvasBox.y + canvasBox.height - 1);
+	}
+	await page.addInitScript(() => {
+		localStorage.setItem('qingxin.theme', 'dark');
+	});
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/modules/games/window-garden/play', { waitUntil: 'networkidle' });
+	await expect(page.locator('canvas[aria-label="窗前庭园"]')).toHaveAttribute('width', '192');
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await page.goto('/modules/games/cloud-walk/play', { waitUntil: 'networkidle' });
+	await expect(page.locator('canvas[aria-label="云上散步"]')).toHaveAttribute('width', '192');
+	for (const [path, label] of [
+		['/modules/games/home-cooking/play', '烹饪'],
+		['/modules/games/cloud-walk/play', '云上散步'],
+		['/modules/games/memory-shelf/play', '记忆货架']
+	] as const) {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(path, { waitUntil: 'networkidle' });
+		await expect(page.locator(`canvas[aria-label="${label}"]`)).toHaveAttribute('width', '192', {
+			timeout: 20_000
+		});
+	}
+});
+
 test('old florist and night routes redirect', async ({ page }) => {
 	await boot(page);
 	await page.goto('/modules/games/corner-florist', { waitUntil: 'networkidle' });

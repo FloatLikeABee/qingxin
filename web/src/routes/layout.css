@@ -332,6 +332,13 @@ dialog::backdrop {
 		inset 0 0 0 1px rgb(147 197 253 / 0.22);
 }
 
+.qx-pixel {
+	display: block;
+	background: #7ec8f0;
+	image-rendering: pixelated;
+	image-rendering: crisp-edges;
+}
+
 .qx-glass {
 	background: color-mix(in oklab, var(--qx-card) 62%, transparent);
 	border: 1px solid color-mix(in oklab, white 46%, var(--qx-line));

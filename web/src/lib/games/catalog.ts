@@ -2,7 +2,7 @@ export const GAME_CATEGORIES = ['全部', '经营', '休闲', '益智', '节奏'
 
 export type GameCategory = Exclude<(typeof GAME_CATEGORIES)[number], '全部'>;
 export type GameStatus = 'playable' | 'coming';
-export type CoverMotif = 'store' | 'garden' | 'jet' | 'wave' | 'cloud' | 'shelf';
+export type CoverMotif = 'store' | 'garden' | 'jet' | 'wave' | 'cloud' | 'shelf' | 'cook';
 
 export const GAME_ALIASES: Record<string, string> = {
 	'corner-florist': 'window-garden',
@@ -91,6 +91,24 @@ export const GAMES: GameInfo[] = [
 		}
 	},
 	{
+		id: 'home-cooking',
+		title: '烹饪',
+		englishTitle: 'Home Cooking',
+		summary: '一口锅，十种蔬菜。淡了就再来。',
+		about:
+			'选一种窗台上的菜。先洗，再下锅，再出锅。顺序错了只是淡了点，锅还在。这是简化的玩法，不是菜谱。',
+		category: '休闲',
+		tags: ['下厨', '蔬菜'],
+		status: 'playable',
+		playCta: '开始下厨',
+		cover: {
+			sky: '#7ec8f0',
+			ground: '#f4e7c8',
+			accent: '#e23d3d',
+			motif: 'cook'
+		}
+	},
+	{
 		id: 'tide-breath',
 		title: '潮汐呼吸',
 		summary: '跟着海面一起起落，把呼吸放慢。',
@@ -110,11 +128,11 @@ export const GAMES: GameInfo[] = [
 		id: 'cloud-walk',
 		title: '云上散步',
 		summary: '没有任务。沿一条淡路走走停停。',
-		about: '休闲散步，路还没铺完。',
+		about: '沿一条淡路走走停停。没有失败，也没有通关。',
 		category: '休闲',
 		tags: ['散步', '云'],
-		status: 'coming',
-		playCta: '即将到来',
+		status: 'playable',
+		playCta: '开始散步',
 		cover: {
 			sky: '#DBEAFE',
 			ground: '#F8FAFC',
@@ -126,11 +144,11 @@ export const GAMES: GameInfo[] = [
 		id: 'memory-shelf',
 		title: '记忆货架',
 		summary: '货架闪一下，凭记忆把缺的补上。',
-		about: '益智补货，规则还在写。',
+		about: '货架闪一下。凭剪影把缺的那一格补上。放错了就拿下来，再试。',
 		category: '益智',
 		tags: ['记忆', '货架'],
-		status: 'coming',
-		playCta: '即将到来',
+		status: 'playable',
+		playCta: '开始回忆',
 		cover: {
 			sky: '#FEF3C7',
 			ground: '#F1E6D0',

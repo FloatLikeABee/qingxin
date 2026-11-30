@@ -5,7 +5,8 @@
 	import PlantView from './PlantView.svelte';
 	import { readGardenSave, writeGardenSave } from './persist';
 	import { PLANTS, plantById } from './plants';
-	import type { GardenScene } from './render';
+	import { blit, BUFFER_H, BUFFER_W, fitPixelCanvas } from '../pixel/stage';
+	import { paintGarden, potAt, potCell } from './pixels';
 	import {
 		BED_COUNT,
 		buyFertilizer,
@@ -184,47 +185,57 @@
 		if (event.key === 'h' || event.key === 'H') doHarvest();
 	}
 
+	function drawGarden() {
+		const canvas = canvasEl;
+		const stage = stageEl;
+		const ctx = canvas?.getContext('2d');
+		if (!canvas || !stage || !ctx) {
+			sceneFailed = true;
+			return;
+		}
+		fitPixelCanvas(canvas, stage.clientWidth, stage.clientHeight);
+		blit(ctx, paintGarden(garden, selected), BUFFER_W, BUFFER_H);
+		canvas.dataset.ready = '1';
+		paintCanvas();
+	}
+
+	function potFromClient(clientX: number, clientY: number): number | null {
+		const canvas = canvasEl;
+		if (!canvas) return null;
+		const rect = canvas.getBoundingClientRect();
+		if (rect.width === 0 || rect.height === 0) return null;
+		const x = ((clientX - rect.left) / rect.width) * BUFFER_W;
+		const y = ((clientY - rect.top) / rect.height) * BUFFER_H;
+		return potAt(x, y);
+	}
+
 	onMount(() => {
 		garden = readGardenSave();
 		if (!plantById(pickSeed)) pickSeed = 'tomato';
-		let scene: GardenScene | null = null;
 		let raf = 0;
 		let last = performance.now();
 		const canvas = canvasEl;
 		const stage = stageEl;
 		let resizeObserver: ResizeObserver | undefined;
-		let cancelled = false;
-		let onDown: ((event: PointerEvent) => void) | undefined;
-
-		void (async () => {
-			const { mountGardenScene } = await import('./render');
-			if (cancelled || !canvas || !stage) return;
-			scene = mountGardenScene(canvas);
-			if (!scene) {
-				sceneFailed = true;
-				return;
-			}
-			scene.resize();
-			canvas.dataset.ready = '1';
-			paintCanvas();
-			resizeObserver = new ResizeObserver(() => scene?.resize());
+		const onDown = (event: PointerEvent) => {
+			const id = potFromClient(event.clientX, event.clientY);
+			if (id != null) selected = id;
+		};
+		if (!canvas?.getContext('2d') || !stage) {
+			sceneFailed = true;
+		} else {
+			resizeObserver = new ResizeObserver(() => drawGarden());
 			resizeObserver.observe(stage);
-			onDown = (event: PointerEvent) => {
-				const id = scene?.pick(event.clientX, event.clientY);
-				if (id != null) selected = id;
-			};
 			stage.addEventListener('pointerup', onDown);
 			const loop = (now: number) => {
 				const dt = Math.min(250, now - last);
 				last = now;
 				if (!garden.paused && !document.hidden) stepGarden(garden, dt);
-				scene?.sync(garden, selected);
-				scene?.render(now);
-				paintCanvas();
+				drawGarden();
 				raf = requestAnimationFrame(loop);
 			};
 			raf = requestAnimationFrame(loop);
-		})();
+		}
 
 		if (typeof window !== 'undefined' && (window as { __qingxinE2E?: boolean }).__qingxinE2E) {
 			(
@@ -252,7 +263,13 @@
 					paintCanvas();
 				},
 				potClient(id: number) {
-					return scene?.projectPot(id) ?? null;
+					const rect = canvas?.getBoundingClientRect();
+					const cell = potCell(id);
+					if (!rect || rect.width === 0) return null;
+					return {
+						x: rect.left + ((cell.x + cell.w / 2) / BUFFER_W) * rect.width,
+						y: rect.top + ((cell.y + cell.h / 2) / BUFFER_H) * rect.height
+					};
 				},
 				snapshot() {
 					return {
@@ -299,15 +316,13 @@
 		window.addEventListener('keydown', onKey);
 		const interval = setInterval(save, 4000);
 		return () => {
-			cancelled = true;
 			cancelAnimationFrame(raf);
 			clearInterval(interval);
 			resizeObserver?.disconnect();
-			if (onDown && stage) stage.removeEventListener('pointerup', onDown);
+			stage?.removeEventListener('pointerup', onDown);
 			document.removeEventListener('visibilitychange', onVis);
 			window.removeEventListener('pagehide', onHide);
 			window.removeEventListener('keydown', onKey);
-			scene?.dispose();
 			save();
 		};
 	});
@@ -335,7 +350,7 @@
 	</header>
 
 	<div bind:this={stageEl} class="stage" data-play="garden">
-		<canvas bind:this={canvasEl} class="h-full w-full" aria-label="窗前庭园"></canvas>
+		<canvas bind:this={canvasEl} class="qx-pixel" aria-label="窗前庭园"></canvas>
 		{#if sceneFailed}
 			<p class="fail">这台设备画不出窗台。用键盘左右键选盆，再照料。</p>
 		{/if}
@@ -508,7 +523,10 @@
 
 	.stage {
 		position: relative;
+		display: flex;
 		flex: 1;
+		align-items: center;
+		justify-content: center;
 		min-height: 0;
 		touch-action: none;
 	}

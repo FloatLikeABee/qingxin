@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Ideation: Pixel play stage</title>
+  <style>
+    :root { color-scheme: light; --ink: #1f2937; --muted: #374151; --paper: #eaf3ff; --card: #ffffff; --line: #c9dcf7; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.55 Palatino, "Songti SC", serif; }
+    main { max-width: 68ch; margin: 0 auto; padding: 40px 24px 64px; }
+    h1 { font-size: 2rem; line-height: 1.2; }
+    h2 { font-size: 1.35rem; margin-top: 2.4rem; }
+    h3 { font-size: 1.1rem; margin: 0 0 0.4rem; }
+    a { color: #1d4ed8; }
+    .jump { display: flex; flex-wrap: wrap; gap: 12px 16px; padding: 0; margin: 12px 0 16px; list-style: none; }
+    article, .wrap, details, figure { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin: 16px 0; }
+    figure { background: #dbeafe; }
+    dt { font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin-top: 12px; }
+    dd { margin: 4px 0 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+    th, td { border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; padding: 16px; }
+    svg { display: block; width: 100%; height: auto; }
+    footer { margin-top: 48px; color: var(--muted); }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Ideation: a pixel stage that fits the phone</h1>
+  <p><time datetime="2026-11-30">2026-11-30</time></p>
+  <p>Focus: 8-bit hard edges for a new cooking game, the plant game, cloud walking, and the shelf game. The sample is a style reference, not a level to copy.</p>
+  <details>
+    <summary>Document metadata</summary>
+    <dl>
+      <dt>date</dt><dd>2026-11-30</dd>
+      <dt>topic</dt><dd>pixel-play-stage</dd>
+      <dt>focus</dt><dd>8-bit pixel edges for 烹饪, 窗前庭园, 云上散步, and 记忆货架</dd>
+      <dt>mode</dt><dd>repo-grounded</dd>
+    </dl>
+  </details>
+
+  <h2 id="grounding-context">Grounding Context</h2>
+  <h3>Codebase Context</h3>
+  <p>Playable games are the convenience store and the garden in Three.js, plus a canvas shooter. Cloud walking and the memory shelf are catalog cards only. There is no cooking game. The play route sends every other id to the store. The garden turns on antialiasing, soft shadows, and filmic tone, and it saves schema 3. Nothing in the games folder sets image-rendering to pixelated. Guest play, local saves, Chinese copy, a 390-wide phone, and light and dark themes are the product bounds. Store scoring and the shooter stay out of this picture.</p>
+  <h3>External context</h3>
+  <p>Crisp pixels need a small backing image, an integer CSS scale, and nearest sampling. A pixel filter on a full-resolution 3D scene reads as a filter. A 320-by-180 console frame does not multiply into a 390-wide phone. Phone controls want about 44px. Chinese type set as a fake pixel font goes soft.</p>
+
+  <h2 id="topic-axes">Topic Axes</h2>
+  <ul>
+    <li>Shared pixel picture</li>
+    <li>What each toy does</li>
+    <li>The garden that already exists</li>
+    <li>Page around the stage</li>
+  </ul>
+
+  <h2 id="ranked-ideas">Ranked Ideas</h2>
+  <ol class="jump">
+    <li><a href="#i1">Phone-sized pixel press</a></li>
+    <li><a href="#i2">Garden still life</a></li>
+    <li><a href="#i3">One calm pot</a></li>
+    <li><a href="#i4">Cloud lattice stroll</a></li>
+    <li><a href="#i5">Shelf seals</a></li>
+    <li><a href="#i6">Opaque stage, smooth page</a></li>
+    <li><a href="#i7">Cartridge covers</a></li>
+  </ol>
+
+  <article id="i1">
+    <h3>I1. Phone-sized pixel press</h3>
+    <figure>
+      <svg viewBox="0 0 440 160" role="img" aria-label="A 192 by 108 grid scaled by two fits a 390-wide phone. A 320-wide frame does not.">
+        <rect x="24" y="24" width="180" height="112" fill="#1f2937" rx="8"/>
+        <text x="40" y="86" fill="#ecfdf5" font-size="14" font-family="ui-sans-serif">192 x 2 fits</text>
+        <rect x="228" y="24" width="180" height="112" fill="#1f2937" rx="8"/>
+        <text x="244" y="86" fill="#fee2e2" font-size="14" font-family="ui-sans-serif">320 misses x2</text>
+      </svg>
+    </figure>
+    <dl>
+      <dt>Description</dt>
+      <dd>One indexed picture, drawn small and scaled by a whole number of at least 2, so it still fits a 390-wide phone. Nearest sampling. No antialiasing. The store and the shooter do not enter this press.</dd>
+      <dt>Axis</dt><dd>Shared pixel picture</dd>
+      <dt>Basis</dt>
+      <dd>reasoned: 390 divided by 320 is 1.22, so a console frame cannot scale by 2 and still fit. direct: the play page else branch mounts the store. external: MDN crisp pixel art; a full-resolution pixelation pass reads as a filter.</dd>
+      <dt>Rationale</dt><dd>The sample's hard edges die if the buffer is the wrong size or if a shader fakes them.</dd>
+      <dt>Downsides</dt><dd>Letterboxing on desktop. Every new toy must draw into this buffer.</dd>
+      <dt>Confidence</dt><dd>90%</dd>
+      <dt>Complexity</dt><dd>Medium</dd>
+    </dl>
+  </article>
+
+  <article id="i2">
+    <h3>I2. Garden still life, same season</h3>
+    <dl>
+      <dt>Description</dt>
+      <dd>Keep the garden simulation and schema 3 save. Replace the smooth meshes with pixel drawings keyed to the saved stage. Thirst, hunger, and insects stay visible on the pot.</dd>
+      <dt>Axis</dt><dd>The garden that already exists</dd>
+      <dt>Basis</dt>
+      <dd>direct: the garden renderer starts with antialias on, soft shadows, and filmic tone. Schema is 3 and the stage list is already named.</dd>
+      <dt>Rationale</dt><dd>Filtering the current camera will not look like the sample, and wiping saves would punish people who already planted.</dd>
+      <dt>Downsides</dt><dd>The 3D window scene goes away. Twelve pots at a small grid need careful silhouettes.</dd>
+      <dt>Confidence</dt><dd>86%</dd>
+      <dt>Complexity</dt><dd>High</dd>
+    </dl>
+  </article>
+
+  <article id="i3">
+    <h3>I3. One calm pot</h3>
+    <dl>
+      <dt>Description</dt>
+      <dd>A new cooking toy: one pot, a generous beat, a soft miss, and its own save. Ingredients are silhouettes of the ten vegetables. Opening it does not require a harvest inventory the garden does not store.</dd>
+      <dt>Axis</dt><dd>What each toy does</dd>
+      <dt>Basis</dt>
+      <dd>direct: the catalog has no cooking id. external: party cooking games are frantic; the calmer pole is a soft miss. reasoned: harvest pays coins and clears the bed, so there is no pantry to plate.</dd>
+      <dt>Rationale</dt><dd>The request asks for a cooking game. Gating it on a pantry that does not exist would make the first visit empty.</dd>
+      <dt>Downsides</dt><dd>A second pantry can drift from the garden's ten names if it is not the same list.</dd>
+      <dt>Confidence</dt><dd>84%</dd>
+      <dt>Complexity</dt><dd>Medium</dd>
+    </dl>
+  </article>
+
+  <article id="i4">
+    <h3>I4. Cloud lattice stroll</h3>
+    <dl>
+      <dt>Description</dt>
+      <dd>Cloud walking is a pale road you can stop on. Steps land on whole pixels. Distance is a shift in the same palette. A small original walker, not a borrowed hero. Nothing to fail.</dd>
+      <dt>Axis</dt><dd>What each toy does</dd>
+      <dt>Basis</dt>
+      <dd>direct: the card says there is no task, walk and pause. external: a walk can carry no danger, and low-resolution fog reads as depth.</dd>
+      <dt>Rationale</dt><dd>Copying the sample's jumps, coins, and castle would miss the card and copy someone else's game.</dd>
+      <dt>Downsides</dt><dd>Without a destination it can feel thin. The picture has to carry it.</dd>
+      <dt>Confidence</dt><dd>80%</dd>
+      <dt>Complexity</dt><dd>Medium</dd>
+    </dl>
+  </article>
+
+  <article id="i5">
+    <h3>I5. Shelf seals</h3>
+    <dl>
+      <dt>Description</dt>
+      <dd>The shelf flashes, then one place is empty. Seals are 8px drawings centered in 44px targets. A wrong seal lifts off. The set is fixed and each silhouette is unique. It does not wait on the live garden save.</dd>
+      <dt>Axis</dt><dd>What each toy does</dd>
+      <dt>Basis</dt>
+      <dd>direct: the card says the shelf flashes and you put back what is missing. external: shelf puzzles are read by silhouette, and phone targets are about 44px.</dd>
+      <dt>Rationale</dt><dd>Scaling the drawing up to the thumb smears the only edge this toy has. A live snapshot of twelve pots can repeat one vegetable and deadlock a uniqueness rule.</dd>
+      <dt>Downsides</dt><dd>A fixed set is less personal than the player's own pots.</dd>
+      <dt>Confidence</dt><dd>82%</dd>
+      <dt>Complexity</dt><dd>Medium</dd>
+    </dl>
+  </article>
+
+  <article id="i6">
+    <h3>I6. Opaque stage, smooth page</h3>
+    <dl>
+      <dt>Description</dt>
+      <dd>The pixel rectangle is opaque. Titles, verbs, and the glass dock stay in the page's normal Chinese type, outside the buffer. Dark mode restyles the page, not the inks inside the picture.</dd>
+      <dt>Axis</dt><dd>Page around the stage</dd>
+      <dt>Basis</dt>
+      <dd>direct: the garden dock is glass outside the canvas, and the canvas currently clears with alpha. external: a pixel font in rem goes soft, and a transparent canvas samples the page into the edge.</dd>
+      <dt>Rationale</dt><dd>Pixelating the wellness chrome makes the whole app look like a filter and hurts reading.</dd>
+      <dt>Downsides</dt><dd>Two visual languages on one screen. The seam has to be a hard rectangle, not a blur.</dd>
+      <dt>Confidence</dt><dd>88%</dd>
+      <dt>Complexity</dt><dd>Low</dd>
+    </dl>
+  </article>
+
+  <article id="i7">
+    <h3>I7. Cartridge covers</h3>
+    <dl>
+      <dt>Description</dt>
+      <dd>The four cards use small integer-scaled stamps in the same ink ramp as the stage. The other cards can stay soft.</dd>
+      <dt>Axis</dt><dd>Page around the stage</dd>
+      <dt>Basis</dt>
+      <dd>direct: covers are CSS gradients and motif classes today. reasoned: a soft card that opens onto a hard stage feels like two products.</dd>
+      <dt>Rationale</dt><dd>The promise starts on the catalog, not after the first frame.</dd>
+      <dt>Downsides</dt><dd>Tiny stamps are easy to make muddy if they are not drawn at the stamp's real size.</dd>
+      <dt>Confidence</dt><dd>74%</dd>
+      <dt>Complexity</dt><dd>Low</dd>
+    </dl>
+  </article>
+
+  <h2 id="rejection-summary">Rejection Summary</h2>
+  <div class="wrap">
+    <table>
+      <thead><tr><th>#</th><th>Idea</th><th>Reason rejected</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>320 by 180 console frame</td><td>Does not scale by a whole number into a 390-wide phone.</td></tr>
+        <tr><td>2</td><td>Pixelation pass on the current 3D garden</td><td>Full-resolution curves plus a filter do not make hard 8-bit edges.</td></tr>
+        <tr><td>3</td><td>Four brand inks only</td><td>Ten vegetables already use distinct fruit colors; four inks make them the same blob.</td></tr>
+        <tr><td>4</td><td>Cook only what the garden has harvested</td><td>Harvest pays coins and clears the bed. There is no pantry to plate.</td></tr>
+        <tr><td>5</td><td>Cloud road with no walker</td><td>The card is a stroll. A moving road alone reads as a screensaver.</td></tr>
+        <tr><td>6</td><td>Shelf round taken from the live twelve pots</td><td>Pots can share one vegetable, so a uniqueness gate can deadlock.</td></tr>
+        <tr><td>7</td><td>One new pixel per growth stage</td><td>Stages already change the whole plant. A single mark hides the tick.</td></tr>
+        <tr><td>8</td><td>Side-view jumps, coins, and a castle</td><td>That copies the sample's game, not its edges, and it is not these four toys.</td></tr>
+        <tr><td>9</td><td>Pixel glass and pixel Chinese type</td><td>The page has to stay readable. The stage is the pixel object.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <footer class="composition-signal">Composed 2026-11-30T12:10:00Z by ce-ideate from the request to give the cooking, plant, cloud, and shelf games an 8-bit pixel look.</footer>
+</main>
+</body>
+</html>

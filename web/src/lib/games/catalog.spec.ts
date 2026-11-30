@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { aliasTarget, featuredGame, GAMES, GAME_CATEGORIES, getGame } from './catalog';
 
 describe('games registry', () => {
-	it('lists three playable games including 窗前庭园 and 晴空出击', () => {
+	it('lists six playable games including the pixel toys', () => {
 		const playable = GAMES.filter((game) => game.status === 'playable');
 		expect(playable.map((game) => game.id).sort()).toEqual(
-			['convenient-store', 'sky-sortie', 'window-garden'].sort()
+			['cloud-walk', 'convenient-store', 'home-cooking', 'memory-shelf', 'sky-sortie', 'window-garden'].sort()
 		);
 		expect(getGame('convenient-store')).toMatchObject({
 			title: '便利店经理',
@@ -38,7 +38,10 @@ describe('games registry', () => {
 
 	it('keeps the remaining 即将到来 slots', () => {
 		const coming = GAMES.filter((game) => game.status === 'coming');
-		expect(coming.map((game) => game.id)).toEqual(['tide-breath', 'cloud-walk', 'memory-shelf']);
+		expect(coming.map((game) => game.id)).toEqual(['tide-breath']);
+		expect(getGame('home-cooking')?.title).toBe('烹饪');
+		expect(getGame('cloud-walk')?.status).toBe('playable');
+		expect(getGame('memory-shelf')?.status).toBe('playable');
 		expect(
 			GAMES.every((game) => game.id && game.summary && game.tags.length > 0 && game.playCta)
 		).toBe(true);
