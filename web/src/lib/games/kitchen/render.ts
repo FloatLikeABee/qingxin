@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { markPixelCanvas, sizePixelRenderer } from '../pixel/present';
 import {
 	bowlWorld,
 	FOOD_KINDS,
@@ -62,10 +63,11 @@ export function mountKitchenScene(canvas: HTMLCanvasElement): KitchenScene | nul
 	try {
 		renderer = new THREE.WebGLRenderer({
 			canvas,
-			antialias: true,
+			antialias: false,
 			alpha: false,
 			powerPreference: 'high-performance'
 		});
+		markPixelCanvas(canvas);
 	} catch {
 		return null;
 	}
@@ -409,9 +411,7 @@ export function mountKitchenScene(canvas: HTMLCanvasElement): KitchenScene | nul
 	}
 
 	function applyDpr(world: KitchenWorld) {
-		const narrow = compactNow();
-		const dpr = world.lowDetail || narrow ? 1 : Math.min(2, window.devicePixelRatio || 1);
-		renderer.setPixelRatio(dpr);
+		sizePixelRenderer(renderer, canvas.clientWidth || 1, canvas.clientHeight || 1);
 		renderer.shadowMap.enabled = !world.lowDetail;
 		sun.castShadow = !world.lowDetail;
 	}
@@ -419,7 +419,7 @@ export function mountKitchenScene(canvas: HTMLCanvasElement): KitchenScene | nul
 	function resize() {
 		const w = canvas.clientWidth || 1;
 		const h = canvas.clientHeight || 1;
-		renderer.setSize(w, h, false);
+		sizePixelRenderer(renderer, w, h);
 		camera.aspect = w / h;
 		if (compactNow()) {
 			camera.fov = 36;

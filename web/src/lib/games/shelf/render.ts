@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { markPixelCanvas, sizePixelRenderer } from '../pixel/present';
 import {
 	HIGH_ROWS,
 	HIGH_SLOTS,
@@ -72,10 +73,11 @@ export function mountShelfScene(canvas: HTMLCanvasElement): ShelfScene | null {
 	try {
 		renderer = new THREE.WebGLRenderer({
 			canvas,
-			antialias: true,
+			antialias: false,
 			alpha: false,
 			powerPreference: 'high-performance'
 		});
+		markPixelCanvas(canvas);
 	} catch {
 		return null;
 	}
@@ -784,8 +786,7 @@ export function mountShelfScene(canvas: HTMLCanvasElement): ShelfScene | null {
 	function resize() {
 		const w = canvas.clientWidth || 1;
 		const h = canvas.clientHeight || 1;
-		renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-		renderer.setSize(w, h, false);
+		sizePixelRenderer(renderer, w, h);
 		camera.aspect = w / h;
 		if (camera.aspect < 0.9) {
 			camera.fov = 46;

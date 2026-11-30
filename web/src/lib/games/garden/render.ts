@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { markPixelCanvas, sizePixelRenderer } from '../pixel/present';
 import { plantMeshPlan, type GeoKind, type Tint } from './meshPlan';
 import { plantById } from './plants';
 import type { Bed, Bug, GardenState } from './sim';
@@ -41,10 +42,11 @@ function mat(color: number, extras: Record<string, unknown> = {}) {
 export function mountGardenScene(canvas: HTMLCanvasElement): GardenScene | null {
 	const renderer = new THREE.WebGLRenderer({
 		canvas,
-		antialias: true,
+		antialias: false,
 		alpha: true,
 		powerPreference: 'high-performance'
 	});
+	markPixelCanvas(canvas);
 	if (!renderer.getContext()) {
 		renderer.dispose();
 		return null;
@@ -370,9 +372,7 @@ export function mountGardenScene(canvas: HTMLCanvasElement): GardenScene | null 
 		const h = Math.max(1, parent.clientHeight);
 		camera.aspect = w / h;
 		placeCamera(w / h);
-		const maxRatio = h < 700 ? 1.35 : 1.75;
-		renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxRatio));
-		renderer.setSize(w, h, false);
+		sizePixelRenderer(renderer, w, h);
 	}
 
 	function sync(garden: GardenState, selected: number) {

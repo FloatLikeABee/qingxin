@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { markPixelCanvas, sizePixelRenderer } from '../pixel/present';
 import {
 	BULLET_POOL,
 	BULLET_R,
@@ -173,10 +174,11 @@ export function mountCloudScene(canvas: HTMLCanvasElement): CloudScene | null {
 	try {
 		renderer = new THREE.WebGLRenderer({
 			canvas,
-			antialias: true,
+			antialias: false,
 			alpha: false,
 			powerPreference: 'high-performance'
 		});
+		markPixelCanvas(canvas);
 	} catch {
 		return null;
 	}
@@ -1633,10 +1635,7 @@ export function mountCloudScene(canvas: HTMLCanvasElement): CloudScene | null {
 		const h = Math.max(1, parent.clientHeight);
 		camera.aspect = w / h;
 		camera.updateProjectionMatrix();
-		const narrow = w < 500 || h < 700;
-		const cap = lowDetail || narrow ? 1 : 1.5;
-		renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cap));
-		renderer.setSize(w, h, false);
+		sizePixelRenderer(renderer, w, h);
 	}
 
 	function dispose() {
