@@ -18,6 +18,7 @@ import {
 	plateWorld,
 	PLATE_RADIUS,
 	restartKitchen,
+	serveLatest,
 	setHeat,
 	stepKitchen,
 	stirPan,
@@ -143,6 +144,54 @@ describe('kitchen sim', () => {
 		expect(pickKitchenHit(ranked, 'drop-plate')?.zone).toBe('plate');
 		expect(pickKitchenHit(ranked, 'pick')?.zone).toBe('piece');
 		expect(pickKitchenHit([{ zone: 'bowl' }, { zone: 'pan' }], 'drop-pan')?.zone).toBe('pan');
+	});
+
+	it('rates a finished order and treats overcooked food as a bad dish', () => {
+		const world = createKitchen();
+		expect(world.order?.label).toBe('炒青菜');
+		world.order = { id: 'o-egg', kinds: ['egg'], label: '煎蛋' };
+		pickBowl(world, 'egg');
+		dropOnPan(world, 0, 0);
+		setHeat(world, 'high');
+		stepKitchen(world, 6000);
+		expect(world.pan[0]!.doneness).toBeGreaterThan(0.8);
+		pickPanPiece(world, world.pan[0]!.id);
+		expect(dropOnPlate(world, 0)).toBe(true);
+		expect(serveLatest(world)).toBe(true);
+		expect(world.service).toHaveLength(1);
+		expect(world.service[0]).toMatchObject({ taste: 'dislike', reason: '炒过了', dish: '煎蛋' });
+		expect(world.plated).toHaveLength(0);
+		expect(world.order).not.toBeNull();
+
+		world.order = { id: 'o-veg', kinds: ['veg'], label: '炒青菜' };
+		pickBowl(world, 'veg');
+		dropOnPan(world, 0, 0);
+		world.pan[0]!.doneness = 0.55;
+		pickPanPiece(world, world.pan[0]!.id);
+		dropOnPlate(world, 1);
+		expect(serveLatest(world)).toBe(true);
+		expect(world.service).toHaveLength(2);
+		expect(world.service[1]).toMatchObject({ taste: 'like', reason: '刚好', dish: '炒青菜' });
+	});
+
+	it('calls undercooked and the wrong dish a bad result', () => {
+		const world = createKitchen();
+		world.order = { id: 'o', kinds: ['tofu'], label: '煎豆腐' };
+		pickBowl(world, 'tofu');
+		dropOnPan(world, 0, 0);
+		pickPanPiece(world, world.pan[0]!.id);
+		dropOnPlate(world, 0);
+		expect(serveLatest(world)).toBe(true);
+		expect(world.service[0]).toMatchObject({ taste: 'dislike', reason: '没熟' });
+		world.order = { id: 'o2', kinds: ['shrimp'], label: '炒虾' };
+		pickBowl(world, 'egg');
+		dropOnPan(world, 0, 0);
+		world.pan[0]!.doneness = 0.6;
+		pickPanPiece(world, world.pan[0]!.id);
+		dropOnPlate(world, 1);
+		expect(serveLatest(world)).toBe(true);
+		expect(world.service[1]).toMatchObject({ taste: 'dislike', reason: '不是这道', dish: '煎蛋' });
+		expect(world.service).toHaveLength(2);
 	});
 
 	it('stir moves a pan piece without scoring', () => {
