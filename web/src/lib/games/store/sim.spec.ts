@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GOODS, totalUnits } from './goods';
+import { GOODS, SKUS, totalUnits } from './goods';
 import {
 	STORE_SHIFT_TICKS,
 	createSim,
@@ -7,9 +7,11 @@ import {
 	orderCrate,
 	restartSim,
 	restockShelf,
+	restockSku,
 	spawnShopper,
 	summarize,
-	tick
+	tick,
+	truckPhase
 } from './sim';
 
 function drive(sim: ReturnType<typeof createSim>, steps: number) {
@@ -94,6 +96,49 @@ describe('便利店经理 simulation', () => {
 		spawnShopper(sim, ['bread']);
 		drive(sim, 260);
 		expect(sim.stats.customersUnhappy).toBeGreaterThan(0);
+	});
+
+	it('sells ten categories and double-click restock moves that product onto the shelf', () => {
+		expect(SKUS).toHaveLength(10);
+		expect(SKUS).toEqual(
+			expect.arrayContaining(['water', 'bread', 'milk', 'snacks', 'bento', 'noodles', 'soda', 'coffee', 'icecream', 'chocolate'])
+		);
+		for (const sku of SKUS) {
+			expect(GOODS[sku].price).toBeGreaterThan(0);
+			expect(GOODS[sku].name.length).toBeGreaterThan(0);
+		}
+		const sim = createSim({
+			seed: 1,
+			autoSpawn: false,
+			storage: { water: 4, bread: 0, milk: 0, snacks: 0, bento: 0 },
+			shelfFill: 1
+		});
+		expect(restockSku(sim, 'water')).toMatch(/矿泉水从库房补上了/);
+		expect(sim.shelves.find((shelf) => shelf.sku === 'water')?.stock).toBeGreaterThan(1);
+		expect(sim.storage.water).toBeLessThan(4);
+		expect(restockSku(sim, 'bread')).toMatch(/库房没有吐司/);
+		expect(sim.shelves.find((shelf) => shelf.sku === 'noodles')?.sku).toBe('noodles');
+	});
+
+	it('shows a truck while a purchased crate is on the way, then unloads it', () => {
+		const sim = createSim({
+			seed: 2,
+			autoSpawn: false,
+			cash: 40,
+			storage: { water: 0, bread: 0, milk: 0, snacks: 0, bento: 0 },
+			orderDelay: 5
+		});
+		expect(truckPhase(sim)).toBe('hidden');
+		expect(orderCrate(sim, 'soda')).toBe(true);
+		expect(truckPhase(sim)).toBe('arriving');
+		expect(sim.storage.soda).toBe(0);
+		drive(sim, 4);
+		expect(truckPhase(sim)).toBe('arriving');
+		drive(sim, 2);
+		expect(sim.storage.soda).toBe(GOODS.soda.crateSize);
+		expect(truckPhase(sim)).toBe('unloading');
+		drive(sim, 20);
+		expect(truckPhase(sim)).toBe('hidden');
 	});
 
 	it('orders a crate into storage after a delay', () => {

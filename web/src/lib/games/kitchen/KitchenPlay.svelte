@@ -23,6 +23,7 @@
 		pieceColor,
 		PLATE_CAP,
 		restartKitchen,
+		serveLatest,
 		setHeat,
 		stepKitchen,
 		stirPan,
@@ -82,6 +83,11 @@
 		canvas.dataset.cap = String(PAN_CAP);
 		canvas.dataset.platecap = String(PLATE_CAP);
 		canvas.dataset.narrow = world.narrow ? '1' : '0';
+		canvas.dataset.spoon = '1';
+		canvas.dataset.order = world.order?.label ?? '';
+		canvas.dataset.service = String(world.service.length);
+		canvas.dataset.lastTaste = world.service.at(-1)?.taste ?? '';
+		canvas.dataset.lastReason = world.service.at(-1)?.reason ?? '';
 		const w = canvas.clientWidth || 1;
 		const h = canvas.clientHeight || 1;
 		const pad = 28;
@@ -210,6 +216,12 @@
 
 	function restart() {
 		restartKitchen(world);
+		save();
+		paint();
+	}
+
+	function serve() {
+		serveLatest(world);
 		save();
 		paint();
 	}
@@ -475,34 +487,48 @@
 	</div>
 
 	{#if !world.dockCollapsed}
-		<section class="dock qx-glass" aria-label="厨房操作">
+		<section class="dock qx-dock-glass" aria-label="厨房操作" data-kitchen-dock>
 			<p class="notice" aria-live="polite">{world.notice}</p>
-			<p class="need">
-				从碗里拖到锅里炒，再盛到盘子上。没有订单，也没有倒计时。锅最多十二份，盘子最多八盘。
-			</p>
-			<div class="heat" role="group" aria-label="火候">
-				{#each HEATS as heat (heat)}
-					<button
-						type="button"
-						class="heat-chip"
-						class:on={world.heat === heat}
-						style="min-width:{CONTROL_MIN_PX}px;min-height:{CONTROL_MIN_PX}px"
-						aria-pressed={world.heat === heat}
-						onclick={() => heatTo(heat)}
-					>
-						{HEAT_LABEL[heat]}
-					</button>
-				{/each}
+			<div class="order-line">
+				<p data-order-label>客人想吃{world.order?.label ?? '家常菜'}</p>
+				<button type="button" class="serve" onclick={serve}>端给客人</button>
 			</div>
-			<div class="actions">
-				<Button class="min-h-12 px-5" variant="secondary" onclick={toggleDetail}>
+			<ul class="ratings" data-guest-log aria-label="客人评价">
+				{#if world.service.length === 0}
+					<li class="empty">端出去的菜会记在这里。</li>
+				{/if}
+				{#each world.service as note (note.id)}
+					<li data-taste={note.taste} data-reason={note.reason}>
+						{note.dish} · {note.taste === 'like' ? '喜欢' : '不太喜欢'} · {note.reason}
+					</li>
+				{/each}
+			</ul>
+			<p class="need">火候合适再盛盘端给客人。没有倒计时。</p>
+			<div class="bar">
+				<div class="heat" role="group" aria-label="火候">
+					{#each HEATS as heat (heat)}
+						<button
+							type="button"
+							class="heat-chip"
+							class:on={world.heat === heat}
+							style="min-width:{CONTROL_MIN_PX}px;min-height:{CONTROL_MIN_PX}px"
+							aria-pressed={world.heat === heat}
+							onclick={() => heatTo(heat)}
+						>
+							{HEAT_LABEL[heat]}
+						</button>
+					{/each}
+				</div>
+				<div class="actions">
+				<Button class="min-h-11 px-3" variant="secondary" onclick={toggleDetail}>
 					{world.lowDetail ? '高细腻' : '低细腻'}
 				</Button>
-				<Button class="min-h-12 px-5" variant="secondary" onclick={toggleAudio}>
+				<Button class="min-h-11 px-3" variant="secondary" onclick={toggleAudio}>
 					{audioOn ? '静音' : '锅气'}
 				</Button>
-				<Button class="min-h-12 px-5" variant="secondary" onclick={wash}>洗碗</Button>
-				<Button class="min-h-12 px-5" variant="secondary" onclick={restart}>重新开始</Button>
+				<Button class="min-h-11 px-3" variant="secondary" onclick={wash}>洗碗</Button>
+				<Button class="min-h-11 px-3" variant="secondary" onclick={restart}>重新开始</Button>
+				</div>
 			</div>
 		</section>
 	{/if}
@@ -690,28 +716,101 @@
 	}
 
 	.dock {
-		margin: 0 0.65rem 0.55rem;
-		padding: 0.65rem 0.75rem;
-		padding-bottom: max(0.65rem, env(safe-area-inset-bottom, 0px));
-		border-radius: 1.15rem;
+		margin: 0 0.5rem 0.4rem;
+		padding: 0.4rem 0.5rem;
+		padding-bottom: max(0.4rem, env(safe-area-inset-bottom, 0px));
+		border-radius: 1rem;
 		z-index: 10;
 	}
 
 	.notice {
-		margin: 0 0 0.25rem;
+		margin: 0 0 0.2rem;
+		font-size: 0.82rem;
 		font-weight: 650;
 		text-wrap: pretty;
 	}
 
-	.need {
-		margin: 0 0 0.55rem;
+	.order-line {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.4rem;
+	}
+
+	.order-line p {
+		margin: 0;
+		font-weight: 750;
+	}
+
+	.serve {
+		min-width: 44px;
+		min-height: 44px;
+		border: 0;
+		border-radius: 0.85rem;
+		padding: 0.3rem 0.7rem;
+		background: #e36b2a;
+		color: white;
+		font-weight: 750;
+	}
+
+	.ratings {
+		display: flex;
+		gap: 0.35rem;
+		overflow-x: auto;
+		margin: 0.28rem 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.ratings li {
+		flex: 0 0 auto;
+		border-radius: 999px;
+		background: color-mix(in oklab, white 30%, transparent);
+		padding: 0.12rem 0.48rem;
+		font-size: 0.75rem;
+		font-weight: 750;
+	}
+
+	.ratings li[data-taste='like'] {
+		color: #166534;
+	}
+
+	.ratings li[data-taste='dislike'] {
+		color: #9f1239;
+	}
+
+	.ratings .empty {
 		color: var(--qx-muted);
-		font-size: 0.92rem;
+		font-weight: 600;
+	}
+
+	.need {
+		margin: 0 0 0.35rem;
+		color: var(--qx-muted);
+		font-size: 0.75rem;
 		text-wrap: pretty;
 	}
 
+	.bar {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35rem;
+		align-items: center;
+	}
+
+	.bar .heat,
+	.bar .actions {
+		flex-wrap: wrap;
+	}
+
+	.bar .heat-chip,
+	.bar :global(button) {
+		flex-shrink: 0;
+		white-space: nowrap;
+	}
+
 	.heat-chip {
-		background: color-mix(in srgb, var(--qx-card) 70%, #f4d7a8);
+		background: color-mix(in srgb, var(--qx-card) 55%, transparent);
 	}
 
 	.heat-chip.on {

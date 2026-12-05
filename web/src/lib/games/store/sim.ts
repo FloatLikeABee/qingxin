@@ -1,4 +1,4 @@
-import { emptyStock, GOODS, SKUS, type SkuId } from './goods';
+import { GOODS, resolveStorage, SKUS, type SkuId } from './goods';
 import { ENTRANCE, pathfind, QUEUE, SHELF_SPOTS, standForShelf, type Cell } from './layout';
 
 export const STORE_SHIFT_TICKS = 1800;
@@ -68,6 +68,7 @@ export interface SimState {
 	shoppers: Shopper[];
 	orders: PendingOrder[];
 	stats: SimStats;
+	truckUntil: number;
 	nextId: number;
 	rng: () => number;
 }
@@ -78,7 +79,7 @@ export interface SimOptions {
 	cash?: number;
 	autoSpawn?: boolean;
 	shelfFill?: number;
-	storage?: Record<SkuId, number>;
+	storage?: Partial<Record<SkuId, number>>;
 	patience?: number;
 	pickTicks?: number;
 	payTicks?: number;
@@ -109,9 +110,7 @@ function mulberry32(seed: number): () => number {
 
 export function createSim(options: SimOptions = {}): SimState {
 	const fill = options.shelfFill ?? 5;
-	const storage =
-		options.storage ??
-		({ water: 10, bread: 8, milk: 8, snacks: 10, bento: 6 } satisfies Record<SkuId, number>);
+	const storage = resolveStorage(options.storage);
 	const sim: SimState = {
 		tick: 0,
 		dayTicks: options.dayTicks ?? STORE_SHIFT_TICKS,
@@ -138,11 +137,26 @@ export function createSim(options: SimOptions = {}): SimState {
 		shoppers: [],
 		orders: [],
 		stats: { revenue: 0, soldUnits: 0, customersHappy: 0, customersUnhappy: 0 },
+		truckUntil: 0,
 		nextId: 1,
 		rng: mulberry32(options.seed ?? 20261112)
 	};
 	if (sim.autoSpawn) spawnShopper(sim);
 	return sim;
+}
+
+export function restockSku(sim: SimState, sku: SkuId): string {
+	const goods = GOODS[sku];
+	const shelf = sim.shelves.find((item) => item.sku === sku);
+	if (!shelf) return `没有${goods.name}的货架。`;
+	if (sim.over) return '这个班次已经结束了。';
+	const before = shelf.stock;
+	if (!restockShelf(sim, shelf.id)) {
+		if (sim.storage[sku] <= 0) return `库房没有${goods.name}。`;
+		if (shelf.stock >= shelf.capacity) return `${goods.name}货架已经满了。`;
+		return `${goods.name}这会儿补不上。`;
+	}
+	return `${goods.name}从库房补上了 ${shelf.stock - before} 件。`;
 }
 
 export function restockShelf(sim: SimState, shelfId: number): boolean {
@@ -328,9 +342,27 @@ function stepShopper(sim: SimState, shopper: Shopper) {
 	}
 }
 
+export type TruckPhase = 'hidden' | 'arriving' | 'unloading';
+
+export function truckPhase(sim: SimState): TruckPhase {
+	if (sim.orders.length > 0) return 'arriving';
+	if (sim.tick < sim.truckUntil) return 'unloading';
+	return 'hidden';
+}
+
+export function truckProgress(sim: SimState): number {
+	if (sim.orders.length === 0) return sim.tick < sim.truckUntil ? 1 : 0;
+	let soonest = sim.orders[0]?.arrivesAt ?? sim.tick;
+	for (const order of sim.orders) soonest = Math.min(soonest, order.arrivesAt);
+	const start = soonest - sim.orderDelay;
+	const span = Math.max(1, soonest - start);
+	return Math.min(1, Math.max(0, (sim.tick - start) / span));
+}
+
 function deliverOrders(sim: SimState) {
 	const ready = sim.orders.filter((order) => order.arrivesAt <= sim.tick);
 	sim.orders = sim.orders.filter((order) => order.arrivesAt > sim.tick);
+	if (ready.length > 0) sim.truckUntil = sim.tick + 14;
 	for (const order of ready) sim.storage[order.sku] += order.amount;
 }
 

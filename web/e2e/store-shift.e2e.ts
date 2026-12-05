@@ -15,6 +15,41 @@ async function openStore(page: Page) {
 	return canvas;
 }
 
+const PRODUCTS = ['矿泉水', '吐司', '鲜奶', '零食', '便当', '泡面', '汽水', '咖啡', '冰淇淋', '巧克力'];
+
+test('ten products, equal controls, double-click restock, and a purchase truck', async ({
+	page
+}) => {
+	test.setTimeout(60_000);
+	await boot(page);
+	await page.setViewportSize({ width: 1280, height: 800 });
+	const canvas = await openStore(page);
+	await expect(canvas).toHaveAttribute('data-skus', '10');
+	await expect(canvas).toHaveAttribute('data-day-ticks', '1800');
+	for (const name of PRODUCTS) {
+		const card = page.getByRole('button', { name: new RegExp(name) }).first();
+		await card.scrollIntoViewIfNeeded();
+		await expect(card).toBeVisible();
+	}
+	const restock = page.getByRole('button', { name: '从库房补货' });
+	const crate = page.getByRole('button', { name: /进一箱/ });
+	const restockBox = await restock.boundingBox();
+	const crateBox = await crate.boundingBox();
+	expect(restockBox && crateBox).toBeTruthy();
+	expect(Math.abs(restockBox!.width - crateBox!.width)).toBeLessThan(8);
+	expect(Math.abs(restockBox!.height - crateBox!.height)).toBeLessThan(8);
+	await page.getByRole('button', { name: /吐司/ }).first().dblclick();
+	await expect(page.locator('[data-store-feedback]')).toContainText(/补上了|已经满了|库房没有/);
+	await crate.click();
+	await expect(page.locator('[data-truck-chip]')).toBeVisible();
+	await expect(canvas).toHaveAttribute('data-truck', '1');
+	await page.screenshot({ path: 'screenshots/store-counter-1280.png' });
+	await page.setViewportSize({ width: 390, height: 844 });
+	await expect(canvas).toHaveAttribute('data-truck', '1');
+	await expect(page.locator('[data-truck-chip]')).toBeVisible();
+	await page.screenshot({ path: 'screenshots/store-counter-390.png' });
+});
+
 test('default shift is 3:00 with real restock and shoppers, pause holds the clock', async ({
 	page
 }) => {
