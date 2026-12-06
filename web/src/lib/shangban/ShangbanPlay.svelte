@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Button from '#lib/components/Button.svelte';
-	import { LINK_CLASS } from '#lib/ui/affordance';
+	import BackLink from '#lib/components/BackLink.svelte';
 	import { dayPhase, phaseLabel, remainingJobSeconds, type SimSpeed } from './day';
 	import { FLOORS, standFor, stationById, stationsOn, type Station } from './floors';
 	import {
@@ -424,7 +424,7 @@
 	data-block={block}
 >
 	<header class="top qx-glass">
-		<a href="/modules/games" class="{LINK_CLASS} shrink-0">← 返回目录</a>
+		<BackLink class="shrink-0" href="/modules/games" label="← 返回目录" />
 		<h1 class="sr-only">上班</h1>
 		<ul class="stats" aria-label="公司和自己">
 			<li><b>D{world.day} {clockLabel(world.tick)}</b><span>{phaseLabel(phase)}</span></li>

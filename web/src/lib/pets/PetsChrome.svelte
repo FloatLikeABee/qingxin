@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { LINK_CLASS } from '../ui/affordance';
+	import BackLink from '#lib/components/BackLink.svelte';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -14,7 +14,7 @@
 <section
 	class="mx-auto max-w-5xl min-w-0 space-y-5 text-[length:var(--qx-font-size,1rem)] text-[var(--qx-text)]"
 >
-	<a href="/modules" class={LINK_CLASS}>← 返回模块中心</a>
+	<BackLink href="/modules" label="← 返回模块中心" />
 	<nav class="flex flex-wrap gap-2">
 		{#each links as link (link.href)}
 			<a

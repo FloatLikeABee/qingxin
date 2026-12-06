@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BackLink from '#lib/components/BackLink.svelte';
 	import Button from '#lib/components/Button.svelte';
 	import Card from '#lib/components/Card.svelte';
 	import { SYSTEM_TUTORIALS, type ElderTutorial } from '#lib/elder/demo';
@@ -25,7 +26,7 @@
 </svelte:head>
 
 <section class="mx-auto max-w-2xl space-y-5">
-	<a href="/elder" class="inline-flex min-h-14 items-center text-lg">← 返回首页</a>
+	<BackLink href="/elder" label="← 返回首页" />
 	<h1 class="text-3xl font-semibold">办事指引</h1>
 	{#if !selected}
 		<div class="space-y-3">
