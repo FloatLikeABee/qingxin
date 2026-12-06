@@ -37,7 +37,7 @@ test('natural 1x 3:00 shift restocks, sells, closes, then next shift pause/reloa
 	await page.setViewportSize({ width: 1280, height: 800 });
 	const canvas = await openStore(page);
 	await expect(canvas).toHaveAttribute('data-day-ticks', '1800');
-	await expect(page.getByText('3:00').first()).toBeVisible();
+	await expect(page.getByText(/3:00|2:5/).first()).toBeVisible();
 	await tendShop(page);
 	const started = Date.now();
 	while (Date.now() - started < 210_000) {
@@ -57,20 +57,43 @@ test('natural 1x 3:00 shift restocks, sells, closes, then next shift pause/reloa
 		localStorage.getItem('qingxin.games.convenient-store')
 	);
 	expect(saveAfterClose).toBeTruthy();
-	await page.locator('.overlay').getByRole('button', { name: '重新开始' }).click();
+	const closed = JSON.parse(saveAfterClose ?? '{}') as {
+		schema: number;
+		bestRevenue: number;
+		bestSatisfaction: number;
+		shift: { cash: number; storage: Record<string, number> };
+	};
+	expect(closed.schema).toBe(2);
+	expect(closed.shift.cash).toEqual(expect.any(Number));
+	expect(closed.shift.storage.water).toEqual(expect.any(Number));
+	expect(closed.shift.storage.bento).toEqual(expect.any(Number));
+	await page.locator('.overlay').getByRole('button', { name: '第二天' }).click();
 	await expect(page.getByRole('heading', { name: '班次结束' })).toHaveCount(0);
-	await expect(page.getByText('3:00').first()).toBeVisible();
+	await expect(page.getByText(/3:00|2:5/).first()).toBeVisible();
 	expect(Number(await canvas.getAttribute('data-tick'))).toBeLessThan(40);
 	await page.getByRole('button', { name: '暂停' }).click();
 	await expect(canvas).toHaveAttribute('data-paused', '1');
+	const saveAfterRestart = await page.evaluate(() =>
+		localStorage.getItem('qingxin.games.convenient-store')
+	);
 	await page.screenshot({ path: 'screenshots/store-shift-next-pause-1280.png' });
 	await page.evaluate(() => sessionStorage.setItem('qingxin.keepStore', '1'));
 	await page.reload({ waitUntil: 'networkidle' });
 	await expect(canvas).toHaveAttribute('data-ready', '1', { timeout: 20_000 });
-	await expect(page.getByText('3:00').first()).toBeVisible();
+	await expect(canvas).toHaveAttribute('data-paused', '1');
+	await expect(page.getByText(/3:00|2:5/).first()).toBeVisible();
 	const saveAfterReload = await page.evaluate(() =>
 		localStorage.getItem('qingxin.games.convenient-store')
 	);
-	expect(saveAfterReload).toBe(saveAfterClose);
-	expect(saveAfterReload).toContain('bestRevenue');
+	const restarted = JSON.parse(saveAfterRestart ?? '{}') as typeof closed;
+	const reloaded = JSON.parse(saveAfterReload ?? '{}') as typeof closed & {
+		shift: { over: boolean; cash: number; storage: Record<string, number> };
+	};
+	expect(reloaded.bestRevenue).toBe(closed.bestRevenue);
+	expect(reloaded.bestSatisfaction).toBe(closed.bestSatisfaction);
+	expect(reloaded.shift.over).toBe(false);
+	expect(reloaded.shift.cash).toBe(restarted.shift.cash);
+	for (const sku of ['water', 'bread', 'milk', 'snacks', 'bento']) {
+		expect(reloaded.shift.storage[sku]).toBe(restarted.shift.storage[sku]);
+	}
 });

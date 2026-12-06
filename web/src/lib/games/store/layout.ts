@@ -18,15 +18,20 @@ export interface Cell {
 }
 
 export const ENTRANCE: Cell = { x: 5, z: 8 };
-export const CHECKOUT: Cell = { x: 9, z: 6 };
-export const QUEUE: Cell = { x: 8, z: 6 };
+export const CHECKOUT: Cell = { x: 9, z: 7 };
+export const QUEUE: Cell = { x: 8, z: 7 };
 
 export const SHELF_SPOTS: { id: number; sku: SkuId; x: number; z: number }[] = [
-	{ id: 0, sku: 'water', x: 2, z: 2 },
-	{ id: 1, sku: 'bread', x: 4, z: 2 },
-	{ id: 2, sku: 'milk', x: 6, z: 2 },
-	{ id: 3, sku: 'snacks', x: 2, z: 4 },
-	{ id: 4, sku: 'bento', x: 4, z: 4 }
+	{ id: 0, sku: 'water', x: 1, z: 2 },
+	{ id: 1, sku: 'bread', x: 3, z: 2 },
+	{ id: 2, sku: 'milk', x: 5, z: 2 },
+	{ id: 3, sku: 'snacks', x: 7, z: 2 },
+	{ id: 4, sku: 'bento', x: 9, z: 2 },
+	{ id: 5, sku: 'noodles', x: 1, z: 5 },
+	{ id: 6, sku: 'soda', x: 3, z: 5 },
+	{ id: 7, sku: 'coffee', x: 5, z: 5 },
+	{ id: 8, sku: 'icecream', x: 7, z: 5 },
+	{ id: 9, sku: 'chocolate', x: 9, z: 5 }
 ];
 
 const blocked = new Set<string>();

@@ -2,17 +2,18 @@
 	import { onMount } from 'svelte';
 	import Button from '#lib/components/Button.svelte';
 	import { LINK_CLASS } from '#lib/ui/affordance';
-	import { GOODS, SKUS, type SkuId } from './goods';
-	import { readStoreSave, writeDayResult, type StoreSave } from './persist';
+	import { GOODS, type SkuId } from './goods';
+	import { applyStoreSave, captureStoreSave, readStoreSave, writeStoreSave } from './persist';
 	import {
 		STORE_TICK_MS,
 		createSim,
 		formatShiftClock,
 		orderCrate,
-		restockShelf,
 		restartSim,
+		restockSku,
 		summarize,
-		tick
+		tick,
+		truckPhase
 	} from './sim';
 	import type { StoreScene } from './render';
 
@@ -20,8 +21,9 @@
 
 	let sim = $state(createSim());
 	let selected = $state(0);
-	let best = $state<StoreSave>({ bestRevenue: 0, bestSatisfaction: 0 });
+	let best = $state({ bestRevenue: 0, bestSatisfaction: 0 });
 	let recorded = $state(false);
+	let feedback = $state('');
 	let canvasEl = $state<HTMLCanvasElement | null>(null);
 	let stageEl = $state<HTMLDivElement | null>(null);
 	let sceneFailed = $state(false);
@@ -31,6 +33,7 @@
 	const selectedShelf = $derived(sim.shelves.find((shelf) => shelf.id === selected));
 	const guests = $derived(sim.stats.customersHappy + sim.stats.customersUnhappy);
 	const summary = $derived(sim.over ? summarize(sim) : null);
+	const arrival = $derived(truckPhase(sim));
 
 	function yuan(n: number): string {
 		return `¥${n}`;
@@ -40,34 +43,69 @@
 		return `${Math.round(n * 100)}%`;
 	}
 
+	function persist() {
+		writeStoreSave(captureStoreSave(sim, best));
+	}
+
 	function restockSelected() {
-		if (selectedShelf) restockShelf(sim, selectedShelf.id);
+		if (!selectedShelf) return;
+		feedback = restockSku(sim, selectedShelf.sku);
+		persist();
+	}
+
+	function restockCard(sku: SkuId, id: number) {
+		selected = id;
+		feedback = restockSku(sim, sku);
+		persist();
 	}
 
 	function orderSku(sku: SkuId) {
-		orderCrate(sim, sku);
+		const goods = GOODS[sku];
+		const ok = orderCrate(sim, sku);
+		feedback = ok ? `货车出发，送来一箱${goods.name}。` : '柜里的钱不够进这一箱。';
+		persist();
 	}
 
 	function togglePause() {
 		if (sim.over) return;
 		sim.paused = !sim.paused;
+		persist();
 	}
 
 	function restart() {
-		restartSim(sim);
+		const carriedCash = sim.cash;
+		const carriedStorage = { ...sim.storage };
+		for (const order of sim.orders) carriedStorage[order.sku] += order.amount;
+		const carriedShelves = sim.shelves.map((shelf) => ({ sku: shelf.sku, stock: shelf.stock }));
+		restartSim(sim, {
+			cash: carriedCash,
+			storage: carriedStorage,
+			shelfFill: 0,
+			autoSpawn: true
+		});
+		for (const shelf of sim.shelves) {
+			const prev = carriedShelves.find((item) => item.sku === shelf.sku);
+			if (prev) shelf.stock = Math.min(shelf.capacity, prev.stock);
+		}
 		recorded = false;
 		selected = 0;
+		feedback = '新的班次。钱和货还在。';
+		persist();
 	}
 
 	$effect(() => {
 		if (sim.over && !recorded) {
-			best = writeDayResult(summarize(sim));
+			const summaryNow = summarize(sim);
+			best = {
+				bestRevenue: Math.max(best.bestRevenue, summaryNow.revenue),
+				bestSatisfaction: Math.max(best.bestSatisfaction, summaryNow.satisfaction)
+			};
 			recorded = true;
+			persist();
 		}
 	});
 
 	onMount(() => {
-		best = readStoreSave();
 		let scene: StoreScene | null = null;
 		let raf = 0;
 		let acc = 0;
@@ -86,8 +124,15 @@
 		let onUp: ((event: PointerEvent) => void) | undefined;
 		let cancelled = false;
 
+		const save = readStoreSave();
+		best = { bestRevenue: save.bestRevenue, bestSatisfaction: save.bestSatisfaction };
+		Object.assign(sim, applyStoreSave(save));
+
 		const onKey = (event: KeyboardEvent) => {
-			if (event.key >= '1' && event.key <= '5') selected = Number(event.key) - 1;
+			if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)
+				return;
+			if (event.key >= '1' && event.key <= '9') selected = Number(event.key) - 1;
+			if (event.key === '0') selected = 9;
 			if (event.key === 'r' || event.key === 'R') restockSelected();
 		};
 		window.addEventListener('keydown', onKey);
@@ -95,6 +140,9 @@
 			if (document.hidden) sim.paused = true;
 		};
 		document.addEventListener('visibilitychange', onVis);
+		const onHide = () => persist();
+		window.addEventListener('pagehide', onHide);
+		const interval = setInterval(persist, 2500);
 
 		void (async () => {
 			const { mountStoreScene } = await import('./render');
@@ -139,7 +187,7 @@
 			stage.addEventListener('pointercancel', onUp);
 
 			const loop = (now: number) => {
-				const dt = Math.min(0.05, (now - last) / 1000);
+				const dt = Math.min(0.2, (now - last) / 1000);
 				last = now;
 				if (!sim.paused && !sim.over && !document.hidden) {
 					acc += dt;
@@ -154,6 +202,8 @@
 					canvas.dataset.tick = String(sim.tick);
 					canvas.dataset.dayTicks = String(sim.dayTicks);
 					canvas.dataset.paused = sim.paused || document.hidden ? '1' : '0';
+					canvas.dataset.truck = truckPhase(sim) === 'hidden' ? '0' : '1';
+					canvas.dataset.skus = String(sim.shelves.length);
 				}
 				scene?.sync(sim, selected);
 				scene?.render(now);
@@ -175,6 +225,9 @@
 			}
 			window.removeEventListener('keydown', onKey);
 			document.removeEventListener('visibilitychange', onVis);
+			window.removeEventListener('pagehide', onHide);
+			clearInterval(interval);
+			persist();
 			scene?.dispose();
 		};
 	});
@@ -214,9 +267,11 @@
 		{/if}
 	</div>
 
-	<section class="dock qx-glass" aria-label="补货" data-store-dock>
-		<p class="hint">点货架。空了会亮红。从库房补上，钱够再进箱。</p>
-		<div class="flex gap-2 overflow-x-auto pb-1">
+	<section class="dock qx-dock-glass" aria-label="补货" data-store-dock>
+		<p class="hint" aria-live="polite" data-store-feedback>
+			{feedback || '点货架，或双击卡片从库房补货。钱够了，货车再进一箱。'}
+		</p>
+		<div class="sku-row">
 			{#each sim.shelves as shelf (shelf.id)}
 				{@const goods = GOODS[shelf.sku]}
 				<button
@@ -225,31 +280,41 @@
 						? 'sku-low'
 						: ''}"
 					onclick={() => (selected = shelf.id)}
+					ondblclick={() => restockCard(shelf.sku, shelf.id)}
 				>
 					<span class="swatch" style="background:{goods.color}"></span>
-					<span class="font-medium">{goods.name}{shelf.stock <= 2 ? ' 缺货' : ''}</span>
+					<span class="sku-name">{goods.name}{shelf.stock <= 2 ? ' 缺货' : ''}</span>
 					<span class="meta">架上 {shelf.stock}/{shelf.capacity}</span>
 					<span class="meta">库房 {sim.storage[shelf.sku]}</span>
 					<span class="meta">{yuan(goods.price)} / 件</span>
 				</button>
 			{/each}
 		</div>
-		<div class="mt-3 flex flex-wrap gap-2">
-			<Button class="min-h-12 min-w-36 px-6" onclick={restockSelected} disabled={sim.over}
-				>从库房补货</Button
+		<div class="controls" data-store-controls>
+			<Button class="ctrl" onclick={restockSelected} disabled={sim.over}>从库房补货</Button>
+			<Button
+				class="ctrl"
+				variant="secondary"
+				onclick={() => selectedShelf && orderSku(selectedShelf.sku)}
+				disabled={!selectedShelf ||
+					sim.over ||
+					sim.cash < GOODS[selectedShelf?.sku ?? 'water'].crateCost}
 			>
-			{#if selectedShelf}
-				<Button
-					variant="secondary"
-					onclick={() => orderSku(selectedShelf.sku)}
-					disabled={sim.over || sim.cash < GOODS[selectedShelf.sku].crateCost}
-				>
+				{#if selectedShelf}
 					进一箱 {GOODS[selectedShelf.sku].name}
 					{yuan(GOODS[selectedShelf.sku].crateCost)}
-				</Button>
-			{/if}
+				{:else}
+					进一箱
+				{/if}
+			</Button>
 		</div>
 	</section>
+
+	{#if arrival !== 'hidden'}
+		<p class="truck-chip" data-truck-chip>
+			{arrival === 'arriving' ? '货车正在送来' : '货车到门口了'}
+		</p>
+	{/if}
 
 	{#if sim.paused && !sim.over}
 		<div class="overlay">
@@ -286,7 +351,7 @@
 					记下的最好班次：营收 {yuan(best.bestRevenue)}，满意 {percent(best.bestSatisfaction)}
 				</p>
 				<div class="mt-6 flex flex-wrap gap-2">
-					<Button onclick={restart}>重新开始</Button>
+					<Button onclick={restart}>第二天</Button>
 					<Button variant="secondary" href="/modules/games">返回目录</Button>
 				</div>
 			</article>
@@ -369,34 +434,101 @@
 	}
 
 	.dock {
-		flex-shrink: 0;
-		margin: 0.35rem 0.65rem max(0.45rem, env(safe-area-inset-bottom));
-		padding: 0.7rem 0.8rem 0.75rem;
-		border-radius: 1.35rem;
+		position: absolute;
+		left: 0.45rem;
+		right: 0.45rem;
+		bottom: max(0.35rem, env(safe-area-inset-bottom));
+		margin: 0;
+		padding: 0.4rem 0.5rem 0.45rem;
+		border-radius: 1rem;
 		z-index: 10;
 	}
 
 	.hint {
-		margin: 0 0 0.45rem;
-		font-size: 0.85rem;
+		margin: 0 0 0.28rem;
+		font-size: 0.75rem;
 		color: var(--qx-muted);
+	}
+
+	.sku-row {
+		display: flex;
+		gap: 0.35rem;
+		overflow-x: auto;
+		padding-bottom: 0.15rem;
 	}
 
 	.sku-card {
 		display: flex;
 		min-height: 44px;
-		min-width: 7.5rem;
+		min-width: 5.4rem;
+		flex: 0 0 auto;
 		flex-direction: column;
 		align-items: flex-start;
-		gap: 0.15rem;
-		border-radius: 1rem;
-		background: color-mix(in oklab, var(--qx-surface) 70%, transparent);
-		border: 1px solid color-mix(in oklab, white 28%, var(--qx-line));
-		padding: 0.65rem 0.75rem;
+		gap: 0;
+		border-radius: 0.75rem;
+		background: color-mix(in oklab, var(--qx-card) 42%, transparent);
+		border: 1px solid color-mix(in oklab, white 32%, transparent);
+		padding: 0.32rem 0.45rem 0.28rem;
 		text-align: left;
-		transition:
-			transform 160ms ease,
-			box-shadow 160ms ease;
+		transition: box-shadow 160ms ease;
+	}
+
+	.sku-name {
+		font-size: 0.82rem;
+		font-weight: 650;
+		line-height: 1.2;
+	}
+
+	.controls {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0.4rem;
+		align-items: stretch;
+		margin-top: 0.4rem;
+	}
+
+	.controls :global(.ctrl) {
+		width: 100%;
+		height: 100%;
+		min-height: 2.75rem;
+		padding-inline: 0.55rem;
+		white-space: normal;
+		text-align: center;
+		line-height: 1.2;
+	}
+
+	.truck-chip {
+		position: absolute;
+		top: 4.8rem;
+		left: 50%;
+		z-index: 12;
+		margin: 0;
+		transform: translateX(-50%);
+		padding: 0.28rem 0.75rem;
+		border-radius: 999px;
+		background: color-mix(in oklab, var(--qx-card) 34%, transparent);
+		border: 1px solid color-mix(in oklab, white 36%, transparent);
+		backdrop-filter: blur(14px);
+		font-weight: 750;
+		pointer-events: none;
+		white-space: nowrap;
+	}
+
+	@media (max-width: 430px) {
+		.truck-chip {
+			top: auto;
+			bottom: 13.2rem;
+		}
+	}
+
+	:global(.dark) .sku-card {
+		background: color-mix(in oklab, #3d5270 82%, transparent);
+		border-color: color-mix(in oklab, #e7f0ff 46%, transparent);
+	}
+
+	:global(.dark) .truck-chip {
+		background: color-mix(in oklab, #31445f 86%, transparent);
+		border-color: color-mix(in oklab, #e7f0ff 50%, transparent);
 	}
 
 	.sku-card-on {

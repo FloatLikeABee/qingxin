@@ -169,8 +169,10 @@ describe('games registry', () => {
 			cover: { motif: 'wok' }
 		});
 		expect(getGame('home-kitchen')?.title).not.toBe('灶台');
-		expect(getGame('home-kitchen')?.about).toMatch(/没有客人/);
-		expect(getGame('home-kitchen')?.about).toMatch(/倒计时/);
+		expect(getGame('home-kitchen')?.about).toMatch(/客人会喜欢/);
+		expect(getGame('home-kitchen')?.about).toMatch(/没有倒计时/);
+		expect(getGame('home-kitchen')?.about).not.toMatch(/没有客人/);
+		expect(getGame('home-kitchen')?.summary).not.toMatch(/没有订单/);
 		expect(playHref(getGame('home-kitchen')!)).toBe('/modules/games/home-kitchen/play');
 		expect(getGame('story-clinic')).toMatchObject({
 			title: '中医馆',

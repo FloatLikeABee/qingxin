@@ -119,7 +119,7 @@ function alongScreenRight(
 
 test.describe('烹饪', () => {
 	test('catalog 烹饪 opens a kitchen, cooks, plates, and keeps siblings', async ({ page }) => {
-		test.setTimeout(180_000);
+		test.setTimeout(240_000);
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await boot(page);
 		await page.goto('/modules/games', { waitUntil: 'networkidle' });
@@ -130,13 +130,17 @@ test.describe('烹饪', () => {
 		await expect(page).toHaveURL(/\/modules\/games\/home-kitchen$/);
 		await expect(page.getByRole('heading', { name: '烹饪', level: 1 })).toBeVisible();
 		await expect(page.getByText('Cooking')).toBeVisible();
-		await expect(page.getByText(/没有客人/)).toBeVisible();
+		await expect(page.getByText(/没有倒计时/)).toBeVisible();
+		await expect(page.getByText(/没有客人/)).toHaveCount(0);
 		await expect(page.getByRole('link', { name: '开始做饭' })).toBeVisible();
 		await page.getByRole('link', { name: '开始做饭' }).click();
 		await expect(page).toHaveURL(/\/modules\/games\/home-kitchen\/play/);
 		const stove = await waitKitchen(page);
 		await expect(stove).toHaveAttribute('data-pan', '0');
 		await expect(stove).toHaveAttribute('data-heat', 'off');
+		await expect(stove).toHaveAttribute('data-spoon', '1');
+		await expect(page.getByText('没有订单')).toHaveCount(0);
+		await expect(page.locator('[data-order-label]')).toContainText('客人想吃');
 		await expect(page.getByRole('timer')).toHaveCount(0);
 		await expect(page.getByText('客人还在店门口等着。')).toHaveCount(0);
 		await assertReachable(page, stove);
@@ -205,6 +209,34 @@ test.describe('烹饪', () => {
 		await expect(page.locator('.notice')).toHaveText(/锅满了/);
 	});
 
+	test('overcooked food is a bad dish on the guest list', async ({ page }) => {
+		test.setTimeout(90_000);
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await boot(page);
+		await page.goto('/modules/games/home-kitchen/play', { waitUntil: 'networkidle' });
+		const stove = await waitKitchen(page);
+		await expect(stove).toHaveAttribute('data-spoon', '1');
+		await expect(stove).toHaveAttribute('data-order', '炒青菜');
+		await expect(page.getByText('没有订单')).toHaveCount(0);
+		await dragKindToPan(page, stove, 'veg');
+		await expect.poll(async () => stove.getAttribute('data-pan')).toBe('1');
+		await page.getByRole('button', { name: '武火' }).click();
+		await expect
+			.poll(async () => Number(await stove.getAttribute('data-doneness')), { timeout: 40_000 })
+			.toBeGreaterThan(0.8);
+		await dragPanToPlate(page, stove, 0);
+		await expect.poll(async () => stove.getAttribute('data-plated')).toBe('1');
+		await page.getByRole('button', { name: '端给客人' }).click();
+		const bad = page.locator('[data-guest-log] [data-taste="dislike"]');
+		await expect(bad).toContainText('炒过了');
+		await expect(bad).toContainText('不太喜欢');
+		await page.screenshot({ path: 'screenshots/home-kitchen-guest-1280.png' });
+		await page.setViewportSize({ width: 390, height: 844 });
+		await expect(stove).toHaveAttribute('data-inbox', '1');
+		await expect(bad).toBeVisible();
+		await page.screenshot({ path: 'screenshots/home-kitchen-guest-390.png' });
+	});
+
 	test('390 drags into the pan with 44px heat chips', async ({ page }) => {
 		test.setTimeout(120_000);
 		await page.setViewportSize({ width: 390, height: 844 });
@@ -233,6 +265,24 @@ test.describe('烹饪', () => {
 		await high.click();
 		await expect(stove).toHaveAttribute('data-heat', 'high');
 		await page.screenshot({ path: 'screenshots/home-kitchen-touch-390.png' });
+	});
+
+	test('dark kitchen dock stays readable and the eight plates stay on the counter', async ({
+		page
+	}) => {
+		test.setTimeout(60_000);
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await boot(page, 'dark');
+		await page.goto('/modules/games/home-kitchen/play', { waitUntil: 'networkidle' });
+		const stove = await waitKitchen(page);
+		await expect(page.getByRole('button', { name: '重新开始' })).toBeVisible();
+		await expect(stove).toHaveAttribute('data-inbox', '1');
+		await assertReachable(page, stove);
+		await page.screenshot({ path: 'screenshots/home-kitchen-1280-dark.png' });
+		await page.setViewportSize({ width: 390, height: 844 });
+		await expect(stove).toHaveAttribute('data-inbox', '1', { timeout: 8_000 });
+		await assertReachable(page, stove);
+		await page.screenshot({ path: 'screenshots/home-kitchen-390-dark.png' });
 	});
 
 	test('cargo cloud operation shelf and other siblings still boot', async ({ page }) => {

@@ -22,9 +22,41 @@ export type PlatedDish = {
 	label: string;
 };
 
+export type Taste = 'like' | 'dislike';
+
+export type ServiceNote = {
+	id: string;
+	dish: string;
+	taste: Taste;
+	reason: string;
+};
+
+export type GuestOrder = {
+	id: string;
+	kinds: FoodKind[];
+	label: string;
+};
+
+export const DONENESS_UNDER = 0.38;
+export const DONENESS_OVER = 0.8;
+export const SERVICE_CAP = 48;
+
+const MENU: FoodKind[][] = [
+	['veg'],
+	['egg'],
+	['meat'],
+	['tofu'],
+	['shrimp'],
+	['dough'],
+	['veg', 'meat'],
+	['veg', 'egg']
+];
+
 export type KitchenWorld = {
 	pan: PanPiece[];
 	plated: PlatedDish[];
+	order: GuestOrder | null;
+	service: ServiceNote[];
 	heat: Heat;
 	held: Held;
 	notice: string;
@@ -144,17 +176,40 @@ export function dishLabel(kinds: FoodKind[]): string {
 	return '一盘小菜';
 }
 
-export function idleKitchenNotice() {
+export function idleKitchenNotice(label?: string) {
+	if (label) return `客人想吃${label}。炒熟了盛盘，再端给客人。`;
 	return '把菜叶、肉片、蛋、面团、豆腐或虾拖进锅里。文火或武火，炒熟了再盛盘。';
 }
 
+export function sameKinds(a: FoodKind[], b: FoodKind[]) {
+	if (a.length !== b.length) return false;
+	const left = [...a].sort();
+	const right = [...b].sort();
+	return left.every((kind, index) => kind === right[index]);
+}
+
+export function makeOrder(world: KitchenWorld, kinds?: FoodKind[]): GuestOrder {
+	const picked = kinds ? [...kinds] : [...(MENU[world.service.length % MENU.length] ?? ['veg'])];
+	return { id: `o${world.nextId++}`, kinds: picked, label: dishLabel(picked) };
+}
+
+export function judgeDish(doneness: number, kinds: FoodKind[], order: GuestOrder) {
+	const dish = dishLabel(kinds);
+	if (!sameKinds(kinds, order.kinds)) return { dish, taste: 'dislike' as const, reason: '不是这道' };
+	if (doneness < DONENESS_UNDER) return { dish, taste: 'dislike' as const, reason: '没熟' };
+	if (doneness > DONENESS_OVER) return { dish, taste: 'dislike' as const, reason: '炒过了' };
+	return { dish, taste: 'like' as const, reason: '刚好' };
+}
+
 export function createKitchen(): KitchenWorld {
-	return {
+	const world: KitchenWorld = {
 		pan: [],
 		plated: [],
+		order: null,
+		service: [],
 		heat: 'off',
 		held: null,
-		notice: idleKitchenNotice(),
+		notice: '',
 		paused: false,
 		lowDetail: false,
 		audioWanted: false,
@@ -164,6 +219,9 @@ export function createKitchen(): KitchenWorld {
 		t: 0,
 		nextId: 1
 	};
+	world.order = makeOrder(world);
+	world.notice = idleKitchenNotice(world.order.label);
+	return world;
 }
 
 export function pickBowl(world: KitchenWorld, kind: FoodKind) {
@@ -301,6 +359,45 @@ export function stepKitchen(world: KitchenWorld, dt: number) {
 	}
 }
 
+export function servePlate(world: KitchenWorld, slot: number): boolean {
+	const order = world.order;
+	const dish = world.plated.find((item) => item.slot === slot);
+	if (!order || !dish) {
+		world.notice = '先炒好一道，再端给客人。';
+		return false;
+	}
+	const result = judgeDish(dish.doneness, dish.kinds, order);
+	world.service = [
+		...world.service,
+		{
+			id: `s${world.nextId++}`,
+			dish: result.dish,
+			taste: result.taste,
+			reason: result.reason
+		}
+	].slice(-SERVICE_CAP);
+	world.plated = world.plated.filter((item) => item.id !== dish.id);
+	world.order = makeOrder(world);
+	world.notice =
+		result.taste === 'like'
+			? `客人喜欢这盘${result.dish}。下一位想吃${world.order.label}。`
+			: `这盘${result.dish}${result.reason}，客人不太喜欢。下一位想吃${world.order.label}。`;
+	return true;
+}
+
+export function serveLatest(world: KitchenWorld): boolean {
+	if (world.plated.length === 0) {
+		world.notice = '还没有盛好的菜。';
+		return false;
+	}
+	const match = world.order
+		? world.plated.find((dish) => sameKinds(dish.kinds, world.order?.kinds ?? []))
+		: undefined;
+	const dish = match ?? world.plated[world.plated.length - 1];
+	if (!dish) return false;
+	return servePlate(world, dish.slot);
+}
+
 export function washPlates(world: KitchenWorld) {
 	world.plated = [];
 	world.notice = '盘子洗干净了。';
@@ -310,7 +407,9 @@ export function restartKitchen(world: KitchenWorld) {
 	world.pan = [];
 	world.held = null;
 	world.heat = 'off';
-	world.notice = '锅洗干净了。盘子还在。';
+	world.notice = world.order
+		? `锅洗干净了。盘子还在。客人还想吃${world.order.label}。`
+		: '锅洗干净了。盘子还在。';
 }
 
 export function maxDoneness(world: KitchenWorld) {
@@ -335,7 +434,7 @@ export function bowlSlot(kind: FoodKind) {
 export const WOK_CENTER_Z = 0.08;
 export const WOK_RADIUS = 0.78;
 export const BOWL_RADIUS = 0.36;
-export const PLATE_RADIUS = 0.26;
+export const PLATE_RADIUS = 0.32;
 
 export function bowlWorld(kind: FoodKind, compact = false) {
 	const i = bowlSlot(kind);
@@ -365,7 +464,7 @@ export function plateWorld(slot: number, compact = false) {
 	if (compact) {
 		const col = slot % 4;
 		const row = Math.floor(slot / 4);
-		return { x: -0.93 + col * 0.62, y: 0.12, z: 1.28 + row * 0.5 };
+		return { x: -1.02 + col * 0.68, y: 0.12, z: 1.36 + row * 0.56 };
 	}
-	return { x: -1.54 + slot * 0.44, y: 0.12, z: 1.08 };
+	return { x: -2.31 + slot * 0.66, y: 0.12, z: 1.3 };
 }

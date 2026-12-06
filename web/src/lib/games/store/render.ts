@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GOODS, SKUS, type SkuId } from './goods';
-import { CHECKOUT, COLS, ENTRANCE, ROWS, SHELF_SPOTS, TILE, worldX, worldZ } from './layout';
-import type { SimState } from './sim';
+import { CHECKOUT, COLS, ENTRANCE, QUEUE, ROWS, SHELF_SPOTS, TILE, worldX, worldZ } from './layout';
+import { truckPhase, truckProgress, type SimState } from './sim';
 
 export interface StoreScene {
 	sync(sim: SimState, selectedId: number | null): void;
@@ -116,9 +116,9 @@ export function mountStoreScene(canvas: HTMLCanvasElement): StoreScene | null {
 	renderer.toneMappingExposure = 1.05;
 
 	const scene = new THREE.Scene();
-	const camera = new THREE.OrthographicCamera(-8, 8, 8, -8, 0.1, 80);
-	let yaw = Math.PI * 0.28;
-	const look = new THREE.Vector3(0.2, 0.2, 0.4);
+	const camera = new THREE.OrthographicCamera(-8, 8, 8, -8, 0.1, 90);
+	let yaw = Math.PI * 0.36;
+	const look = new THREE.Vector3(0, 1.05, 0.15);
 
 	const unitBox = new THREE.BoxGeometry(1, 1, 1);
 	const unitSphere = new THREE.SphereGeometry(0.5, 18, 14);
@@ -170,10 +170,10 @@ export function mountStoreScene(canvas: HTMLCanvasElement): StoreScene | null {
 	sun.position.set(8, 14, 7);
 	sun.castShadow = true;
 	sun.shadow.mapSize.set(1024, 1024);
-	sun.shadow.camera.left = -12;
-	sun.shadow.camera.right = 12;
-	sun.shadow.camera.top = 12;
-	sun.shadow.camera.bottom = -12;
+	sun.shadow.camera.left = -16;
+	sun.shadow.camera.right = 16;
+	sun.shadow.camera.top = 16;
+	sun.shadow.camera.bottom = -16;
 	scene.add(sun);
 	const pendant = new THREE.PointLight(0xffe7c2, 1.1, 16);
 	pendant.position.set(worldX(4), 3.2, worldZ(4));
@@ -220,6 +220,8 @@ export function mountStoreScene(canvas: HTMLCanvasElement): StoreScene | null {
 	textures.push(signTex);
 	const signMat = keep(mat(0xffffff, { map: signTex, roughness: 0.45 }));
 
+	let truck: ReturnType<typeof THREE.Group> | null = null;
+
 	function paintFloor() {
 		if (floorTex) {
 			floorTex.dispose();
@@ -238,20 +240,21 @@ export function mountStoreScene(canvas: HTMLCanvasElement): StoreScene | null {
 
 	function applyPalette() {
 		const dark = isDark();
-		scene.background = new THREE.Color(dark ? 0x0b1526 : 0xcfe4ff);
 		hemi.color.set(dark ? 0x8fb4e8 : 0xb9d7ff);
 		hemi.groundColor.set(dark ? 0x1b283c : 0xe8d5b5);
 		wood.color.set(dark ? 0x8a5a38 : 0xc48a58);
 		cream.color.set(dark ? 0x2a3b52 : 0xf8efe2);
 		wall.color.set(dark ? 0x1c2e46 : 0xe7f1fc);
 		trim.color.set(dark ? 0x60a5fa : 0x3b82f6);
-		asphalt.color.set(dark ? 0x334155 : 0x94a3b8);
+		asphalt.color.set(dark ? 0x1a2740 : 0xb9cbe0);
+		scene.background = new THREE.Color(dark ? 0x122033 : 0xd5e6f8);
 		sun.intensity = dark ? 0.9 : 1.35;
 		pendant.intensity = dark ? 1.4 : 1.1;
 		paintFloor();
 	}
 
 	function buildStatic() {
+		addBox(root, asphalt, 0, -0.16, 0.6, 42, 0.1, 42);
 		const wallH = 2.55;
 		const thick = 0.18;
 		const halfW = (COLS * TILE) / 2;
@@ -287,7 +290,7 @@ export function mountStoreScene(canvas: HTMLCanvasElement): StoreScene | null {
 		for (const spot of SHELF_SPOTS) {
 			const x = worldX(spot.x);
 			const z = worldZ(spot.z);
-			const cooler = spot.sku === 'milk';
+			const cooler = GOODS[spot.sku].chilled === true;
 			const accent = skuMats[spot.sku];
 			const glow = addBox(root, glowMatBase(), x, 0.015, z + 0.28, TILE * 0.95, 0.03, TILE * 0.9, {
 				shelfId: spot.id
@@ -340,7 +343,7 @@ export function mountStoreScene(canvas: HTMLCanvasElement): StoreScene | null {
 		addBox(root, gold, cx + 0.22, 1.12, cz, 0.28, 0.32, 0.22);
 		addBox(root, trim, cx - 0.18, 1.18, cz + 0.12, 0.18, 0.44, 0.12);
 		const queueTape = keep(mat(0xf97316));
-		addBox(root, queueTape, worldX(8.4), 0.03, worldZ(6), TILE * 1.6, 0.03, 0.12);
+		addBox(root, queueTape, worldX(QUEUE.x), 0.03, worldZ(QUEUE.z), TILE * 1.2, 0.03, 0.12);
 
 		const cashier = new THREE.Group();
 		cashier.position.set(cx, 0, cz - 0.35);
@@ -353,11 +356,38 @@ export function mountStoreScene(canvas: HTMLCanvasElement): StoreScene | null {
 
 		for (let i = 0; i < SKUS.length; i++) {
 			const group = new THREE.Group();
-			group.position.set(worldX(1.4 + i * 1.6), 0, worldZ(1));
+			const col = i % 5;
+			const layer = Math.floor(i / 5);
+			group.position.set(worldX(1 + col * 2), 0.34 * layer, worldZ(1));
 			root.add(group);
 			crateGroups[i] = group;
-			addBox(group, wood, 0, 0.18, 0, 0.7, 0.36, 0.55);
+			addBox(group, wood, 0, 0.12, 0, 0.46, 0.22, 0.36);
 		}
+
+		truck = new THREE.Group();
+		truck.visible = false;
+		truck.scale.setScalar(1.55);
+		const cargoMat = keep(mat(0xf8fafc));
+		const cabMat = keep(mat(0x2563eb));
+		const wheelMat = keep(mat(0x1f2937));
+		const windshield = keep(mat(0xbfdbfe, { transparent: true, opacity: 0.55, roughness: 0.1 }));
+		addBox(truck, cargoMat, -0.42, 0.58, 0, 1.15, 0.72, 0.78);
+		addBox(truck, cabMat, 0.48, 0.48, 0, 0.62, 0.58, 0.74);
+		addBox(truck, windshield, 0.48, 0.62, 0.28, 0.4, 0.22, 0.06);
+		addBox(truck, gold, -0.42, 0.78, 0.4, 0.7, 0.16, 0.04);
+		for (const [wx, wz] of [
+			[-0.7, 0.32],
+			[-0.7, -0.32],
+			[0.42, 0.32],
+			[0.42, -0.32]
+		] as const) {
+			const wheel = new THREE.Mesh(unitCyl, wheelMat);
+			wheel.rotation.x = Math.PI / 2;
+			wheel.position.set(wx, 0.16, wz);
+			wheel.scale.set(0.16, 0.08, 0.16);
+			truck.add(wheel);
+		}
+		root.add(truck);
 
 		const lamp = new THREE.Mesh(unitCyl, gold);
 		lamp.position.set(worldX(4), 2.55, worldZ(3.5));
@@ -407,6 +437,49 @@ export function mountStoreScene(canvas: HTMLCanvasElement): StoreScene | null {
 			stripe.scale.set(0.17, 0.035, 0.13);
 			stripe.position.y = 0.22;
 			item.add(carton, peak, stripe);
+		} else if (sku === 'noodles') {
+			const cup = new THREE.Mesh(unitCyl, material);
+			cup.scale.set(0.16, 0.22, 0.16);
+			cup.position.y = 0.11;
+			const lid = new THREE.Mesh(unitCyl, paperMat);
+			lid.scale.set(0.17, 0.035, 0.17);
+			lid.position.y = 0.24;
+			item.add(cup, lid);
+		} else if (sku === 'soda') {
+			const can = new THREE.Mesh(unitCyl, material);
+			can.scale.set(0.12, 0.28, 0.12);
+			can.position.y = 0.14;
+			const top = new THREE.Mesh(unitCyl, capMat);
+			top.scale.set(0.125, 0.04, 0.125);
+			top.position.y = 0.3;
+			item.add(can, top);
+		} else if (sku === 'coffee') {
+			const cup = new THREE.Mesh(unitCyl, material);
+			cup.scale.set(0.13, 0.16, 0.13);
+			cup.position.y = 0.08;
+			const sleeve = new THREE.Mesh(unitCyl, paperMat);
+			sleeve.scale.set(0.145, 0.06, 0.145);
+			sleeve.position.y = 0.1;
+			const lid = new THREE.Mesh(unitCyl, capMat);
+			lid.scale.set(0.12, 0.03, 0.12);
+			lid.position.y = 0.18;
+			item.add(cup, sleeve, lid);
+		} else if (sku === 'icecream') {
+			const tub = new THREE.Mesh(unitCyl, material);
+			tub.scale.set(0.16, 0.12, 0.16);
+			tub.position.y = 0.06;
+			const scoop = new THREE.Mesh(unitSphere, capMat);
+			scoop.scale.set(0.1, 0.08, 0.1);
+			scoop.position.y = 0.16;
+			item.add(tub, scoop);
+		} else if (sku === 'chocolate') {
+			const bar = new THREE.Mesh(unitBox, material);
+			bar.scale.set(0.28, 0.07, 0.16);
+			bar.position.y = 0.035;
+			const score = new THREE.Mesh(unitBox, paperMat);
+			score.scale.set(0.015, 0.08, 0.16);
+			score.position.set(0, 0.04, 0);
+			item.add(bar, score);
 		} else if (sku === 'bento') {
 			const tray = new THREE.Mesh(unitBox, trayMat);
 			tray.scale.set(0.32, 0.07, 0.22);
@@ -523,10 +596,51 @@ export function mountStoreScene(canvas: HTMLCanvasElement): StoreScene | null {
 	const lastStock: number[] = SHELF_SPOTS.map(() => -1);
 	const lastStorage: number[] = SKUS.map(() => -1);
 
+	const fitPoint = new THREE.Vector3();
+	const lookClose = new THREE.Vector3(0, 0.45, 0.05);
+
 	function placeCamera() {
-		const radius = 14.6;
-		camera.position.set(Math.cos(yaw) * radius, 9.7, Math.sin(yaw) * radius);
-		camera.lookAt(look);
+		const parent = canvas.parentElement ?? canvas;
+		const aspect = parent.clientWidth / Math.max(1, parent.clientHeight);
+		const portrait = aspect < 0.9;
+		const radius = portrait ? 10.2 : 12.2;
+		const height = portrait ? 7.1 : 6.4;
+		camera.position.set(Math.cos(yaw) * radius, height, Math.sin(yaw) * radius);
+		camera.lookAt(portrait ? lookClose : look);
+		camera.updateMatrixWorld();
+	}
+
+	function fitFrustum() {
+		placeCamera();
+		const view = camera.matrixWorldInverse;
+		const parent = canvas.parentElement ?? canvas;
+		const w = Math.max(1, parent.clientWidth);
+		const h = Math.max(1, parent.clientHeight);
+		const aspect = w / h;
+		const portrait = aspect < 0.9;
+		const halfX = (COLS * TILE) / 2 + (portrait ? 0.35 : 1.05);
+		const halfZ = (ROWS * TILE) / 2 + (portrait ? 0.2 : 0.45);
+		let maxX = 0.01;
+		let maxY = 0.01;
+		for (const x of [-halfX, halfX]) {
+			for (const y of [0, 2.55]) {
+				for (const z of [-halfZ, halfZ]) {
+					fitPoint.set(x, y, z).applyMatrix4(view);
+					maxX = Math.max(maxX, Math.abs(fitPoint.x));
+					maxY = Math.max(maxY, Math.abs(fitPoint.y));
+				}
+			}
+		}
+		const margin = portrait ? 0.74 : 0.94;
+		maxX *= margin;
+		maxY *= margin;
+		if (maxX / maxY < aspect) maxX = maxY * aspect;
+		else maxY = maxX / aspect;
+		const shift = portrait ? maxY * 0.2 : maxY * 0.06;
+		camera.left = -maxX;
+		camera.right = maxX;
+		camera.top = maxY - shift;
+		camera.bottom = -maxY - shift;
 		camera.updateProjectionMatrix();
 	}
 
@@ -534,16 +648,9 @@ export function mountStoreScene(canvas: HTMLCanvasElement): StoreScene | null {
 		const parent = canvas.parentElement ?? canvas;
 		const w = Math.max(1, parent.clientWidth);
 		const h = Math.max(1, parent.clientHeight);
-		const aspect = w / h;
-		const frustum = h < 700 ? 7.35 : 7.6;
-		camera.left = -frustum * aspect;
-		camera.right = frustum * aspect;
-		camera.top = frustum;
-		camera.bottom = -frustum;
-		camera.updateProjectionMatrix();
-		renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, h < 700 ? 1.35 : 2));
+		renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, h < 700 ? 1.5 : 2));
 		renderer.setSize(w, h, false);
-		placeCamera();
+		fitFrustum();
 	}
 
 	function sync(sim: SimState, selectedId: number | null) {
@@ -551,7 +658,7 @@ export function mountStoreScene(canvas: HTMLCanvasElement): StoreScene | null {
 			const group = stockGroups[shelf.id];
 			if (!group) continue;
 			if (lastStock[shelf.id] !== shelf.stock) {
-				fillStock(group, shelf.sku, shelf.stock, shelf.sku === 'milk');
+				fillStock(group, shelf.sku, shelf.stock, GOODS[shelf.sku].chilled === true);
 				lastStock[shelf.id] = shelf.stock;
 			}
 			const glow = glowPads[shelf.id];
@@ -603,6 +710,20 @@ export function mountStoreScene(canvas: HTMLCanvasElement): StoreScene | null {
 			shoppersRoot.remove(group);
 			shopperMap.delete(id);
 		}
+
+		if (truck) {
+			const phase = truckPhase(sim);
+			truck.visible = phase !== 'hidden';
+			if (truck.visible) {
+				const progress = truckProgress(sim);
+				const fromX = worldX(6.5);
+				const toX = worldX(5.4);
+				const fromZ = worldZ(3.15);
+				const toZ = worldZ(5.6);
+				truck.position.set(fromX + (toX - fromX) * progress, 0, fromZ + (toZ - fromZ) * progress);
+				truck.rotation.y = Math.PI;
+			}
+		}
 	}
 
 	function pick(clientX: number, clientY: number): number | null {
@@ -618,8 +739,8 @@ export function mountStoreScene(canvas: HTMLCanvasElement): StoreScene | null {
 
 	function orbit(dx: number) {
 		yaw += dx * 0.006;
-		yaw = Math.max(0.12, Math.min(Math.PI * 0.55, yaw));
-		placeCamera();
+		yaw = Math.max(0.18, Math.min(Math.PI * 0.62, yaw));
+		fitFrustum();
 	}
 
 	function render(now: number) {
