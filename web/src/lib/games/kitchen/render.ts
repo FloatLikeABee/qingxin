@@ -410,9 +410,10 @@ export function mountKitchenScene(canvas: HTMLCanvasElement): KitchenScene | nul
 		const pos = plateWorld(i);
 		const plate = new THREE.Group();
 		plate.position.set(pos.x, 0.12, pos.z);
-		voxelRing(plate, ceramic, 12, 0.16, 0.02, 0.04);
+		voxelRing(plate, ceramic, 18, 0.26, 0.055, 0.052);
+		voxelRing(plate, ceramic, 14, 0.2, 0.02, 0.046);
 		const plateBase = new THREE.Mesh(cyl, ceramic);
-		plateBase.scale.set(0.13, 0.02, 0.13);
+		plateBase.scale.set(0.22, 0.022, 0.22);
 		plate.add(plateBase);
 		scene.add(plate);
 		plates.push(plate);
@@ -473,15 +474,17 @@ export function mountKitchenScene(canvas: HTMLCanvasElement): KitchenScene | nul
 			bowlHits[i]!.scale.set(compact ? 0.36 : 0.42, 0.2, compact ? 0.36 : 0.42);
 			bowlHits[i]!.position.set(pos.x, 0.2, pos.z);
 		});
-		const plateScale = compact ? 0.9 : 1;
-		const hitScale = compact ? 0.3 : 0.32;
+		const plateScale = compact ? 1.08 : 1.18;
+		const hitScale = compact ? 0.5 : 0.56;
+		const foodScale = compact ? 1.35 : 1.55;
 		for (let i = 0; i < 8; i++) {
 			const pos = plateWorld(i, compact);
 			plates[i]!.scale.setScalar(plateScale);
 			plates[i]!.position.set(pos.x, 0.12, pos.z);
 			plateHits[i]!.scale.set(hitScale, 0.22, hitScale);
 			plateHits[i]!.position.set(pos.x, 0.22, pos.z);
-			platedFood[i]!.position.set(pos.x, 0.2, pos.z);
+			platedFood[i]!.position.set(pos.x, 0.24, pos.z);
+			platedFood[i]!.userData.foodScale = foodScale;
 		}
 	}
 
@@ -582,6 +585,10 @@ export function mountKitchenScene(canvas: HTMLCanvasElement): KitchenScene | nul
 					platedKind[dish.slot] = kind;
 				}
 				tint(group, kind, dish.doneness, body, yolk);
+				const foodScale = Number(group.userData.foodScale) || 1;
+				group.scale.x *= foodScale;
+				group.scale.y *= foodScale;
+				group.scale.z *= foodScale;
 				group.visible = true;
 			}
 		},

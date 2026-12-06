@@ -267,6 +267,24 @@ test.describe('烹饪', () => {
 		await page.screenshot({ path: 'screenshots/home-kitchen-touch-390.png' });
 	});
 
+	test('dark kitchen dock stays readable and the eight plates stay on the counter', async ({
+		page
+	}) => {
+		test.setTimeout(60_000);
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await boot(page, 'dark');
+		await page.goto('/modules/games/home-kitchen/play', { waitUntil: 'networkidle' });
+		const stove = await waitKitchen(page);
+		await expect(page.getByRole('button', { name: '重新开始' })).toBeVisible();
+		await expect(stove).toHaveAttribute('data-inbox', '1');
+		await assertReachable(page, stove);
+		await page.screenshot({ path: 'screenshots/home-kitchen-1280-dark.png' });
+		await page.setViewportSize({ width: 390, height: 844 });
+		await expect(stove).toHaveAttribute('data-inbox', '1', { timeout: 8_000 });
+		await assertReachable(page, stove);
+		await page.screenshot({ path: 'screenshots/home-kitchen-390-dark.png' });
+	});
+
 	test('cargo cloud operation shelf and other siblings still boot', async ({ page }) => {
 		test.setTimeout(120_000);
 		await page.setViewportSize({ width: 1280, height: 800 });

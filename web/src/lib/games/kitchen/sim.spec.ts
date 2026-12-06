@@ -120,6 +120,8 @@ describe('kitchen sim', () => {
 		const zs = Array.from({ length: 8 }, (_, slot) => plateWorld(slot, true).z);
 		expect(Math.min(...xs)).toBeGreaterThan(-1.05);
 		expect(Math.max(...xs)).toBeLessThan(1.05);
+		const gap = xs[1]! - xs[0]!;
+		expect(gap).toBeGreaterThan(PLATE_RADIUS * 2);
 		expect(new Set(zs.map((z) => z.toFixed(2))).size).toBe(2);
 		for (const z of zs) {
 			expect(z - PLATE_RADIUS).toBeGreaterThan(WOK_CENTER_Z + WOK_RADIUS);

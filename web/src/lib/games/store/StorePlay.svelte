@@ -351,7 +351,7 @@
 					记下的最好班次：营收 {yuan(best.bestRevenue)}，满意 {percent(best.bestSatisfaction)}
 				</p>
 				<div class="mt-6 flex flex-wrap gap-2">
-					<Button onclick={restart}>重新开始</Button>
+					<Button onclick={restart}>第二天</Button>
 					<Button variant="secondary" href="/modules/games">返回目录</Button>
 				</div>
 			</article>
@@ -519,6 +519,16 @@
 			top: auto;
 			bottom: 13.2rem;
 		}
+	}
+
+	:global(.dark) .sku-card {
+		background: color-mix(in oklab, #3d5270 82%, transparent);
+		border-color: color-mix(in oklab, #e7f0ff 46%, transparent);
+	}
+
+	:global(.dark) .truck-chip {
+		background: color-mix(in oklab, #31445f 86%, transparent);
+		border-color: color-mix(in oklab, #e7f0ff 50%, transparent);
 	}
 
 	.sku-card-on {
