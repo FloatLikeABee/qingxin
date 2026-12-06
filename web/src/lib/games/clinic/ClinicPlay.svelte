@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Button from '#lib/components/Button.svelte';
-	import { CONTROL_MIN_PX, LINK_CLASS } from '#lib/ui/affordance';
+	import BackLink from '#lib/components/BackLink.svelte';
+	import { CONTROL_MIN_PX } from '#lib/ui/affordance';
 	import {
 		setClinicMuted,
 		stopClinicAudio,
@@ -328,7 +329,7 @@
 	data-case={world.caseId}
 >
 	<header class="top qx-glass" data-clinic-top="1">
-		<a href="/modules/games" class="{LINK_CLASS} shrink-0">← 返回目录</a>
+		<BackLink class="shrink-0" href="/modules/games" label="← 返回目录" />
 		<h1 class="sr-only">{title}</h1>
 		<p class="mark">{HUD_DISCLAIMER}</p>
 		<div class="top-actions">

@@ -7,7 +7,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
 	import Tag from '#lib/components/Tag.svelte';
-	import { LINK_CLASS } from '#lib/ui/affordance';
+	import BackLink from '#lib/components/BackLink.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -28,7 +28,7 @@
 <section class="mx-auto max-w-5xl min-w-0">
 	<Bento>
 		<BentoItem span="full">
-			<a href="/modules" class={LINK_CLASS}>← 返回模块中心</a>
+			<BackLink href="/modules" label="← 返回模块中心" />
 		</BentoItem>
 		<BentoItem span="wide">
 			<div class="flex items-start gap-4">

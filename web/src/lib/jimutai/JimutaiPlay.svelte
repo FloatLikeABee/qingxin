@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Button from '#lib/components/Button.svelte';
-	import { LINK_CLASS } from '#lib/ui/affordance';
+	import BackLink from '#lib/components/BackLink.svelte';
 	import { TAP_PX, classifyGesture, originFromPieceFace } from './input';
 	import { GRID_X, GRID_Y, GRID_Z, SHAPES, type Cell } from './pieces';
 	import { readJimutaiSave, writeJimutaiSave } from './persist';
@@ -360,7 +360,7 @@
 	data-ghost-ok={currentGhost()?.ok ? '1' : '0'}
 >
 	<header class="top qx-glass">
-		<a href="/modules" class="{LINK_CLASS} shrink-0">← 返回模块</a>
+		<BackLink class="shrink-0" href="/modules" label="← 返回模块" />
 		<h1>积木台</h1>
 		<ul class="stats" aria-label="积木">
 			<li><b>{world.tray.length}</b><span>托盘</span></li>
