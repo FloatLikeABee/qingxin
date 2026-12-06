@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { cameraBasisDet, haulChaseWant } from './camera';
 import {
+	SPOOK_POOL,
 	dummyCarPose,
 	haulAhead,
 	haulRight,
+	spookPose,
 	type Biome,
 	type HaulWorld,
 	type RoadPiece,
@@ -290,6 +292,97 @@ function makeSign() {
 	return g;
 }
 
+function makeGhost() {
+	const g = new THREE.Group();
+	const cloth = new THREE.MeshStandardMaterial({
+		color: 0xf8f5ff,
+		emissive: 0xd8b4fe,
+		emissiveIntensity: 0.72,
+		roughness: 0.4
+	});
+	const body = new THREE.Mesh(new THREE.SphereGeometry(0.62, 14, 12), cloth);
+	body.scale.set(1.05, 1.32, 0.78);
+	body.position.y = 1.22;
+	const eyeMat = new THREE.MeshStandardMaterial({
+		color: 0x312e81,
+		emissive: 0x4338ca,
+		emissiveIntensity: 0.55
+	});
+	const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), eyeMat);
+	const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), eyeMat);
+	eyeL.position.set(-0.22, 1.38, -0.72);
+	eyeR.position.set(0.22, 1.38, -0.72);
+	const mouth = new THREE.Mesh(
+		new THREE.SphereGeometry(0.12, 8, 6),
+		new THREE.MeshStandardMaterial({
+			color: 0xfb7185,
+			emissive: 0xfb7185,
+			emissiveIntensity: 0.7
+		})
+	);
+	mouth.scale.set(1.4, 0.45, 0.4);
+	mouth.position.set(0, 1.05, -0.74);
+	g.add(body, eyeL, eyeR, mouth);
+	return g;
+}
+
+function makeAlien() {
+	const g = new THREE.Group();
+	const skin = new THREE.MeshStandardMaterial({
+		color: 0xb6f34a,
+		emissive: 0x65a30d,
+		emissiveIntensity: 0.5,
+		roughness: 0.38
+	});
+	const suit = new THREE.MeshStandardMaterial({
+		color: 0x2dd4bf,
+		emissive: 0x0f766e,
+		emissiveIntensity: 0.4,
+		roughness: 0.48
+	});
+	const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.42, 4, 8), suit);
+	body.position.y = 0.64;
+	const head = new THREE.Mesh(new THREE.SphereGeometry(0.4, 14, 12), skin);
+	head.scale.set(1.08, 1.16, 0.9);
+	head.position.y = 1.3;
+	const eyeMat = new THREE.MeshStandardMaterial({
+		color: 0x0f172a,
+		emissive: 0x020617,
+		emissiveIntensity: 0.25
+	});
+	const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), eyeMat);
+	const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), eyeMat);
+	eyeL.scale.set(1.1, 1.45, 0.65);
+	eyeR.scale.set(1.1, 1.45, 0.65);
+	eyeL.position.set(-0.16, 1.36, -0.48);
+	eyeR.position.set(0.16, 1.36, -0.48);
+	const shine = new THREE.MeshStandardMaterial({
+		color: 0xffffff,
+		emissive: 0xffffff,
+		emissiveIntensity: 0.85
+	});
+	const shineL = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 6), shine);
+	const shineR = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 6), shine);
+	shineL.position.set(-0.2, 1.46, -0.56);
+	shineR.position.set(0.1, 1.46, -0.56);
+	const stick = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.5 });
+	const antL = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.36, 6), stick);
+	const antR = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.36, 6), stick);
+	antL.position.set(-0.16, 1.8, 0);
+	antR.position.set(0.16, 1.8, 0);
+	const ballL = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), skin);
+	const ballR = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), skin);
+	ballL.position.set(-0.16, 2.0, 0);
+	ballR.position.set(0.16, 2.0, 0);
+	const mouth = new THREE.Mesh(
+		new THREE.BoxGeometry(0.18, 0.05, 0.06),
+		new THREE.MeshStandardMaterial({ color: 0x14532d, emissive: 0x052e16, emissiveIntensity: 0.25 })
+	);
+	mouth.position.set(0, 1.08, -0.52);
+	g.add(body, head, eyeL, eyeR, shineL, shineR, antL, antR, ballL, ballR, mouth);
+	return g;
+}
+
 function makeDummy() {
 	const g = new THREE.Group();
 	const body = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.1, 3.6), std(0xf8fafc));
@@ -418,7 +511,17 @@ export function mountCargoScene(canvas: HTMLCanvasElement): CargoScene | null {
 	const buildPool: Group[] = Array.from({ length: 40 }, () => makeBuilding(true));
 	const signPool: Group[] = Array.from({ length: 16 }, makeSign);
 	const carPool: Group[] = Array.from({ length: 6 }, makeDummy);
-	for (const g of [...treePool, ...fieldPool, ...buildPool, ...signPool, ...carPool]) {
+	const ghostPool: Group[] = Array.from({ length: SPOOK_POOL }, makeGhost);
+	const alienPool: Group[] = Array.from({ length: SPOOK_POOL }, makeAlien);
+	for (const g of [
+		...treePool,
+		...fieldPool,
+		...buildPool,
+		...signPool,
+		...carPool,
+		...ghostPool,
+		...alienPool
+	]) {
 		g.visible = false;
 		scene.add(g);
 	}
@@ -467,6 +570,25 @@ export function mountCargoScene(canvas: HTMLCanvasElement): CargoScene | null {
 			(b) => b.kind === 'building' && (!world.lowDetail || world.buildings.indexOf(b) % 2 === 0)
 		);
 		placeScenery(world.buildings, signPool, (b) => b.kind === 'sign');
+		const placeVisitors = (kind: 'ghost' | 'alien', pool: Group[]) => {
+			let slot = 0;
+			for (const spook of world.spooks) {
+				if (spook.kind !== kind || slot >= pool.length) continue;
+				const g = pool[slot++]!;
+				const pose = spookPose(world, spook);
+				if (!pose) {
+					g.visible = false;
+					continue;
+				}
+				g.visible = true;
+				const hop = opts?.reducedMotion ? 0 : Math.sin(world.t * 0.005 + spook.s) * 0.16;
+				g.position.set(pose.x, kind === 'ghost' ? 0.18 + hop : hop * 0.45, pose.z);
+				g.rotation.set(0, -pose.yaw + Math.PI, 0);
+			}
+			for (; slot < pool.length; slot++) pool[slot]!.visible = false;
+		};
+		placeVisitors('ghost', ghostPool);
+		placeVisitors('alien', alienPool);
 		carPool.forEach((g, i) => {
 			const car = world.cars[i];
 			if (!car) {
@@ -551,7 +673,18 @@ export function mountCargoScene(canvas: HTMLCanvasElement): CargoScene | null {
 		camera.updateProjectionMatrix();
 	}
 
+	function disposeGroup(group: Group) {
+		group.traverse((obj: InstanceType<typeof THREE.Object3D>) => {
+			const mesh = obj as Mesh;
+			mesh.geometry?.dispose?.();
+			const material = mesh.material as Mat | Mat[] | undefined;
+			if (Array.isArray(material)) for (const item of material) item.dispose();
+			else material?.dispose?.();
+		});
+	}
+
 	function dispose() {
+		for (const group of [...ghostPool, ...alienPool]) disposeGroup(group);
 		renderer.dispose();
 		sky.geometry.dispose();
 		skyMat.dispose();
