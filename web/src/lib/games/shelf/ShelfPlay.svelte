@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Button from '#lib/components/Button.svelte';
-	import { LINK_CLASS } from '#lib/ui/affordance';
+	import BackLink from '#lib/components/BackLink.svelte';
 	import { popShelf, setShelfMuted, stopShelfAudio, unlockShelfAudio, whimperShelf } from './audio';
 	import { placeSorryBubbles, SORRY_BUBBLE, SORRY_BUBBLE_NARROW } from './bubbles';
 	import { readShelfSave, writeShelfSave } from './persist';
@@ -373,7 +373,7 @@
 
 <div class="shelf-play">
 	<header class="top qx-glass" data-shelf-top="1">
-		<a href="/modules/games" class="{LINK_CLASS} shrink-0">← 返回目录</a>
+		<BackLink class="shrink-0" href="/modules/games" label="← 返回目录" />
 		<h1 class="sr-only">{title}</h1>
 		<ul class="stats" aria-label="书房进度">
 			<li><b>{world.round + 1}</b><span>轮次</span></li>

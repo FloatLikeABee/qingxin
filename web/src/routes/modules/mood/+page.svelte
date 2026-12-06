@@ -21,7 +21,7 @@
 	import TrendChart from '#lib/mood/TrendChart.svelte';
 	import type { MoodLog, TrendPoint } from '#lib/mood/trends';
 	import { validateCheckIn } from '#lib/mood/validate';
-	import { LINK_CLASS } from '#lib/ui/affordance';
+	import BackLink from '#lib/components/BackLink.svelte';
 	import { planBentoSpans } from '#lib/ui/bento';
 	import { pushToast } from '#lib/toast';
 
@@ -323,7 +323,7 @@
 </svelte:head>
 
 <section class="qx-mood mx-auto min-w-0 max-w-5xl space-y-5">
-	<a href="/modules" class={LINK_CLASS}>← 返回模块中心</a>
+	<BackLink href="/modules" label="← 返回模块中心" />
 	<div class="flex items-start justify-between gap-4">
 		<div>
 			<Tag tone="primary">示意陪伴 · 非医疗</Tag>

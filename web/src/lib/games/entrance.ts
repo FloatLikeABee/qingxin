@@ -1,3 +1,5 @@
+import { BACK_LINK_CLASS } from '#lib/ui/backLink';
+
 /** Catalog destination for every game entrance. */
 export const ENTRANCE_BACK_HREF = '/modules/games';
 
@@ -7,7 +9,7 @@ export const ENTRANCE_BACK_LABEL = '← 返回目录';
 export const ENTRANCE_BACK_VISIBLE = '返回目录';
 
 /** Glassy compact control, same family as the play docks. Not a text link. */
-export const ENTRANCE_BACK_CLASS = 'qx-dock-glass qx-back';
+export const ENTRANCE_BACK_CLASS = BACK_LINK_CLASS;
 
 /**
  * Entrance blurbs have to sit under a short preview on a phone and a laptop

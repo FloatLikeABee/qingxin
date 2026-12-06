@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Button from '#lib/components/Button.svelte';
-	import { LINK_CLASS } from '#lib/ui/affordance';
+	import BackLink from '#lib/components/BackLink.svelte';
 	import { setOpMuted, stopOpAudio, tickOpTool, unlockOpAudio } from './audio';
 	import { loadOpSave, writeOpSave } from './persist';
 	import type { OpScene } from './render';
@@ -322,7 +322,7 @@
 	data-stones={world.stoneCount}
 >
 	<header class="top" data-hud="top">
-		<a href="/modules/games" class="{LINK_CLASS} hud-back" data-hud="back">← 返回目录</a>
+		<BackLink class="hud-back" href="/modules/games" label="← 返回目录" data-hud="back" />
 		<h1 class="sr-only">{title}</h1>
 		<p class="mark" data-hud="mark">含血腥 · 虚构娱乐，不是医疗训练</p>
 		<div class="top-actions" data-hud="actions">
@@ -524,10 +524,6 @@
 		font-size: 0.78rem;
 		letter-spacing: 0.02em;
 		color: #ffc9c0;
-	}
-
-	.op-play :global(.hud-back) {
-		color: #93c5fd;
 	}
 
 	.top-actions {
@@ -784,7 +780,7 @@
 				'mark mark';
 		}
 
-		.hud-back {
+		.op-play :global(.hud-back) {
 			grid-area: back;
 		}
 

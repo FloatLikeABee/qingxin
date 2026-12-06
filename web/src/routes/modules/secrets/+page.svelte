@@ -7,6 +7,7 @@
 	import { assertCanSendSecret, SECRET_CONSENT_COPY } from '#lib/secrets/consent';
 	import { SECRET_DISCLAIMER } from '#lib/secrets/letter';
 	import { HOTLINE_NAME, hotlineHref } from '#lib/mood/hotline';
+	import BackLink from '#lib/components/BackLink.svelte';
 	import { LINK_CLASS } from '#lib/ui/affordance';
 	import { pushToast } from '#lib/toast';
 
@@ -70,7 +71,7 @@
 
 <section class="mailbox mx-auto max-w-4xl min-w-0 pb-10">
 	<p class="mb-5">
-		<a class={LINK_CLASS} href="/modules">← 返回模块中心</a>
+		<BackLink href="/modules" label="← 返回模块中心" />
 	</p>
 
 	<header class="mailbox-hero">

@@ -11,7 +11,7 @@
 	import { getPetsStore } from '#lib/pets/store';
 	import { RECORD_LABEL, type RecordType } from '#lib/pets/types';
 	import { formatKg, parseGrams } from '#lib/pets/weight';
-	import { LINK_CLASS } from '#lib/ui/affordance';
+	import BackLink from '#lib/components/BackLink.svelte';
 	import { pushToast } from '#lib/toast';
 
 	const store = getPetsStore();
@@ -68,7 +68,7 @@
 	<title>轻心 · {pet?.name ?? '宠物档案'}</title>
 </svelte:head>
 
-<a href="/pets" class={LINK_CLASS}>← 今日</a>
+<BackLink href="/pets" label="← 今日" />
 <DisclaimerBanner />
 
 {#if !pet}

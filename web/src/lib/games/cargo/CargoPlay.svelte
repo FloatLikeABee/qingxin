@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Button from '#lib/components/Button.svelte';
-	import { LINK_CLASS } from '#lib/ui/affordance';
+	import BackLink from '#lib/components/BackLink.svelte';
 	import {
 		playHaulScare,
 		primeHaulAudio,
@@ -378,7 +378,7 @@
 
 <div class="haul-play" class:dock-open={!world.dockCollapsed}>
 	<header class="top qx-dock-glass" data-hud="top">
-		<a href="/modules/games" class="{LINK_CLASS} hud-back" data-hud="back">← 返回目录</a>
+		<BackLink class="hud-back" href="/modules/games" label="← 返回目录" data-hud="back" />
 		<h1 class="sr-only">{title}</h1>
 		<ul class="stats" aria-label="重卡进度" data-hud="stats">
 			<li data-hud="km">
@@ -528,7 +528,7 @@
 		flex-shrink: 0;
 	}
 
-	.top :global(a),
+	.top :global(a:not(.qx-back)),
 	.top :global(button) {
 		min-height: 1.8rem;
 		padding-inline: 0.45rem;
@@ -537,7 +537,7 @@
 		white-space: nowrap;
 	}
 
-	.hud-back {
+	.haul-play :global(.hud-back) {
 		flex: 0 0 auto;
 	}
 
@@ -952,7 +952,7 @@
 			row-gap: 0.28rem;
 		}
 
-		.hud-back {
+		.haul-play :global(.hud-back) {
 			grid-column: 1;
 			grid-row: 1;
 			min-width: 0;
