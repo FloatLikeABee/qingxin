@@ -50,6 +50,86 @@ test('ten products, equal controls, double-click restock, and a purchase truck',
 	await page.screenshot({ path: 'screenshots/store-counter-390.png' });
 });
 
+test('dark shift-end card stays readable and the primary action is the next day', async ({
+	page
+}) => {
+	test.setTimeout(60_000);
+	await page.addInitScript(() => {
+		localStorage.setItem('qingxin.privacyConsent', 'accepted');
+		localStorage.setItem('qingxin.theme', 'dark');
+		localStorage.setItem(
+			'qingxin.games.convenient-store',
+			JSON.stringify({
+				schema: 2,
+				bestRevenue: 575,
+				bestSatisfaction: 0.96,
+				shift: {
+					cash: 571,
+					tick: 1800,
+					paused: false,
+					over: true,
+					storage: {
+						water: 4,
+						bread: 2,
+						milk: 1,
+						snacks: 3,
+						bento: 1,
+						noodles: 0,
+						soda: 2,
+						coffee: 1,
+						icecream: 0,
+						chocolate: 1
+					},
+					shelves: [],
+					orders: [],
+					stats: { revenue: 575, soldUnits: 40, customersHappy: 12, customersUnhappy: 11 },
+					truckLeft: 0
+				}
+			})
+		);
+	});
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await page.goto('/modules/games/convenient-store/play', { waitUntil: 'networkidle' });
+	const card = page.locator('.overlay article');
+	await expect(card.getByRole('heading', { name: '班次结束' })).toBeVisible();
+	await expect(card.getByRole('button', { name: '第二天' })).toBeVisible();
+	await expect(card.getByRole('link', { name: '返回目录' })).toBeVisible();
+	await expect(card.getByRole('button', { name: '重新开始' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: '重新开始' })).toBeVisible();
+	const contrast = await page.evaluate(() => {
+		const label = document.querySelector('.overlay dt');
+		const cardEl = document.querySelector('.overlay article');
+		if (!label || !cardEl) return 0;
+		const parse = (value: string) => {
+			const m = value.match(/[\d.]+/g)?.map(Number) ?? [];
+			return { r: m[0] ?? 0, g: m[1] ?? 0, b: m[2] ?? 0, a: m[3] ?? 1 };
+		};
+		const lin = (c: number) => {
+			const s = c / 255;
+			return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+		};
+		const lum = (rgb: { r: number; g: number; b: number }) =>
+			0.2126 * lin(rgb.r) + 0.7152 * lin(rgb.g) + 0.0722 * lin(rgb.b);
+		const over = (fg: { r: number; g: number; b: number; a: number }, bg: { r: number; g: number; b: number }) => ({
+			r: fg.r * fg.a + bg.r * (1 - fg.a),
+			g: fg.g * fg.a + bg.g * (1 - fg.a),
+			b: fg.b * fg.a + bg.b * (1 - fg.a)
+		});
+		const ink = parse(getComputedStyle(label).color);
+		const wash = parse(getComputedStyle(cardEl).backgroundColor);
+		const shop = { r: 18, g: 28, b: 48 };
+		const paper = over(wash, shop);
+		const hi = Math.max(lum(ink), lum(paper));
+		const lo = Math.min(lum(ink), lum(paper));
+		return (hi + 0.05) / (lo + 0.05);
+	});
+	expect(contrast).toBeGreaterThanOrEqual(4.5);
+	await page.screenshot({ path: 'screenshots/store-shift-end-1280-dark.png' });
+	await page.setViewportSize({ width: 390, height: 844 });
+	await expect(card.getByRole('button', { name: '第二天' })).toBeVisible();
+	await page.screenshot({ path: 'screenshots/store-shift-end-390-dark.png' });
+});
+
 test('default shift is 3:00 with real restock and shoppers, pause holds the clock', async ({
 	page
 }) => {

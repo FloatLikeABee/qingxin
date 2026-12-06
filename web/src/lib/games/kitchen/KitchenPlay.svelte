@@ -636,7 +636,7 @@
 	}
 
 	.plate-tag {
-		font-size: 0.64rem;
+		font-size: 0.78rem;
 		font-weight: 700;
 		transform: translate(-50%, -100%);
 		background: color-mix(in srgb, var(--qx-card) 88%, #fff6e8);

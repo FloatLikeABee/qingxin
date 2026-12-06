@@ -434,7 +434,7 @@ export function bowlSlot(kind: FoodKind) {
 export const WOK_CENTER_Z = 0.08;
 export const WOK_RADIUS = 0.78;
 export const BOWL_RADIUS = 0.36;
-export const PLATE_RADIUS = 0.26;
+export const PLATE_RADIUS = 0.32;
 
 export function bowlWorld(kind: FoodKind, compact = false) {
 	const i = bowlSlot(kind);
@@ -464,7 +464,7 @@ export function plateWorld(slot: number, compact = false) {
 	if (compact) {
 		const col = slot % 4;
 		const row = Math.floor(slot / 4);
-		return { x: -0.93 + col * 0.62, y: 0.12, z: 1.28 + row * 0.5 };
+		return { x: -1.02 + col * 0.68, y: 0.12, z: 1.36 + row * 0.56 };
 	}
-	return { x: -1.54 + slot * 0.44, y: 0.12, z: 1.08 };
+	return { x: -2.31 + slot * 0.66, y: 0.12, z: 1.3 };
 }

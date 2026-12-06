@@ -67,7 +67,7 @@ test('natural 1x 3:00 shift restocks, sells, closes, then next shift pause/reloa
 	expect(closed.shift.cash).toEqual(expect.any(Number));
 	expect(closed.shift.storage.water).toEqual(expect.any(Number));
 	expect(closed.shift.storage.bento).toEqual(expect.any(Number));
-	await page.locator('.overlay').getByRole('button', { name: '重新开始' }).click();
+	await page.locator('.overlay').getByRole('button', { name: '第二天' }).click();
 	await expect(page.getByRole('heading', { name: '班次结束' })).toHaveCount(0);
 	await expect(page.getByText(/3:00|2:5/).first()).toBeVisible();
 	expect(Number(await canvas.getAttribute('data-tick'))).toBeLessThan(40);
