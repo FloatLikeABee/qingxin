@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
 	BUILDING_POOL,
 	CAR_POOL,
+	HAUL_HELP,
 	ROAD_POOL,
+	SPOOK_POOL,
 	TREE_POOL,
 	autoFollowHaul,
 	createHaul,
@@ -13,9 +15,12 @@ import {
 	haulSpineDepth,
 	minPieceRadius,
 	pieceConnected,
+	projectPoint,
 	recoverHaul,
+	restartHaul,
 	setHaulControl,
 	simulateHaulMeters,
+	spookPose,
 	stepHaul
 } from './sim';
 
@@ -74,6 +79,8 @@ describe('cargo haul sim', () => {
 		expect(pools.trees).toBeLessThanOrEqual(TREE_POOL);
 		expect(pools.buildings).toBeLessThanOrEqual(BUILDING_POOL);
 		expect(pools.cars).toBeLessThanOrEqual(CAR_POOL);
+		expect(pools.spooks).toBeLessThanOrEqual(SPOOK_POOL);
+		expect(new Set(world.spooks.map((spook) => spook.id)).size).toBe(world.spooks.length);
 		expect(world.odometer).toBeGreaterThan(40_000);
 		expect(Number.isFinite(world.x) && Number.isFinite(world.z)).toBe(true);
 		const ids = world.pieces.map((p) => p.id);
@@ -205,6 +212,101 @@ describe('cargo haul sim', () => {
 		stepHaul(world, 700);
 		const dRight = (world.x - start.x) * rightX + (world.z - start.z) * rightZ;
 		expect(dRight).toBeGreaterThan(0.15);
+	});
+
+	it('wants engine sound on a fresh haul and keeps the control line short', () => {
+		const world = createHaul(8);
+		expect(world.audioWanted).toBe(true);
+		expect(HAUL_HELP.length).toBeLessThan(24);
+		expect(HAUL_HELP).toMatch(/A\/D/);
+		expect(HAUL_HELP).toMatch(/倒/);
+		expect(HAUL_HELP).not.toMatch(/没有通关|方向盘仍按|左边方向盘/);
+		expect(world.notice.length).toBeLessThan(16);
+		expect(world.notice).not.toContain('路书还在');
+	});
+
+	it('puts ghosts and aliens on the pavement', () => {
+		const world = createHaul(4);
+		expect(world.spooks.some((spook) => spook.kind === 'ghost')).toBe(true);
+		expect(world.spooks.some((spook) => spook.kind === 'alien')).toBe(true);
+		for (const spook of world.spooks) {
+			const pose = spookPose(world, spook);
+			expect(pose).not.toBeNull();
+			const hit = projectPoint(world, pose!.x, pose!.z, pose!.yaw);
+			expect(hit).not.toBeNull();
+			expect(Math.abs(hit!.lateral)).toBeLessThan(hit!.piece.width / 2);
+			expect(spook.pieceId).toBe(hit!.piece.id);
+		}
+	});
+
+	it('a cartoon bump scares once and does not stop the truck', () => {
+		const world = createHaul(1);
+		const spook = world.spooks.find((item) => item.kind === 'ghost') ?? world.spooks[0]!;
+		const pose = spookPose(world, spook)!;
+		world.x = pose.x;
+		world.z = pose.z;
+		world.yaw = pose.yaw;
+		world.trailerYaw = pose.yaw;
+		world.pieceId = spook.pieceId;
+		world.speed = 12;
+		world.gear = 'drive';
+		const odo = world.odometer;
+		setHaulControl(world, 'throttle', 1);
+		stepHaul(world, 48);
+		expect(world.scare?.kind).toBe(spook.kind);
+		expect(world.scareCount).toBe(1);
+		expect(world.onRoad).toBe(true);
+		expect(world.recoverCount).toBe(0);
+		expect(world.gear).toBe('drive');
+		expect(world.paused).toBe(false);
+		expect(world.odometer).toBeGreaterThanOrEqual(odo);
+		expect(world.speed).toBeGreaterThan(8);
+		stepHaul(world, 48);
+		expect(world.scareCount).toBe(1);
+		world.paused = true;
+		const frozen = world.t;
+		stepHaul(world, 4000);
+		expect(world.t).toBe(frozen);
+		expect(world.scare).not.toBeNull();
+		world.paused = false;
+		stepHaul(world, 2200);
+		expect(world.scare).toBeNull();
+		expect(world.onRoad).toBe(true);
+		expect(world.recoverCount).toBe(0);
+		restartHaul(world);
+		expect(world.audioWanted).toBe(true);
+		expect(world.scare).toBeNull();
+		expect(world.scareCount).toBe(0);
+	});
+
+	it('does not scare a paused truck sitting on a ghost', () => {
+		const world = createHaul(1);
+		const spook = world.spooks[0]!;
+		const pose = spookPose(world, spook)!;
+		world.x = pose.x;
+		world.z = pose.z;
+		world.yaw = pose.yaw;
+		world.speed = 10;
+		world.paused = true;
+		stepHaul(world, 800);
+		expect(world.scareCount).toBe(0);
+		expect(world.x).toBe(pose.x);
+	});
+
+	it('meets both kinds of visitors while still driving', () => {
+		const world = createHaul(6);
+		const seen = new Set<string>();
+		for (let i = 0; i < 2800 && seen.size < 2; i++) {
+			autoFollowHaul(world, 'main');
+			stepHaul(world, 32);
+			if (world.scare) seen.add(world.scare.kind);
+		}
+		expect(seen.has('ghost')).toBe(true);
+		expect(seen.has('alien')).toBe(true);
+		expect(world.onRoad).toBe(true);
+		expect(world.gear).toBe('drive');
+		expect(Number.isFinite(world.speed)).toBe(true);
+		expect(haulPools(world).spooks).toBeLessThanOrEqual(SPOOK_POOL);
 	});
 
 	it('recovers off-road without resetting the odometer', () => {

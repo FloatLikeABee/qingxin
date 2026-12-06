@@ -128,6 +128,8 @@ describe('games registry', () => {
 			category: '驾驶'
 		});
 		expect(getGame('cargo-haul')?.about).toMatch(/倒车|回收/);
+		expect(getGame('cargo-haul')?.about).toMatch(/幽灵/);
+		expect(getGame('cargo-haul')?.about).toMatch(/外星人/);
 		expect(getGame('annual-report')).toMatchObject({
 			title: '年报',
 			englishTitle: 'Annual Report',
