@@ -1,4 +1,4 @@
-import { createHaul, type Biome, type HaulWorld } from './sim';
+import { createHaul, haulResumeNotice, type Biome, type HaulWorld } from './sim';
 
 export const HAUL_SAVE_KEY = 'qingxin.games.cargo-haul';
 export const HAUL_SCHEMA = 2;
@@ -106,10 +106,7 @@ export function readHaulSave(
 			};
 		}
 		world.recovered = false;
-		world.notice =
-			world.odometer > 40
-				? `路书还在。已经开了 ${(world.odometer / 1000).toFixed(1)} 公里。`
-				: '方向盘转向，右脚加油，左脚刹车。车很沉，弯要提前打。';
+		world.notice = haulResumeNotice(world.odometer);
 		return world;
 	} catch {
 		const fresh = createHaul();

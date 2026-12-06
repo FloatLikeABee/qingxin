@@ -2,11 +2,19 @@
 	import { onMount } from 'svelte';
 	import Button from '#lib/components/Button.svelte';
 	import { LINK_CLASS } from '#lib/ui/affordance';
-	import { setHaulEngine, setHaulMuted, stopHaulAudio, unlockHaulAudio } from './audio';
+	import {
+		playHaulScare,
+		primeHaulAudio,
+		setHaulEngine,
+		setHaulMuted,
+		stopHaulAudio,
+		unlockHaulAudio
+	} from './audio';
 	import { readHaulSave, writeHaulSave } from './persist';
 	import type { CargoScene } from './render';
 	import {
 		haulControlFromKeyboard,
+		HAUL_HELP,
 		recoverHaul,
 		restartHaul,
 		setHaulControl,
@@ -44,6 +52,7 @@
 	let stageEl = $state<HTMLDivElement | null>(null);
 	let wheelEl = $state<HTMLDivElement | null>(null);
 	let audioOn = $state(false);
+	let heardScare = 0;
 	const pointers = createHaulPointers();
 	let sceneRef: CargoScene | null = null;
 	let keyHeld: {
@@ -84,6 +93,9 @@
 		canvas.dataset.anim = world.paused ? '0' : '1';
 		canvas.dataset.detail = world.lowDetail ? 'low' : 'high';
 		canvas.dataset.audio = audioOn ? '1' : '0';
+		canvas.dataset.audioWanted = world.audioWanted ? '1' : '0';
+		canvas.dataset.scare = world.scare?.kind ?? '';
+		canvas.dataset.scareCount = String(world.scareCount);
 		canvas.dataset.hidden = document.hidden ? '1' : '0';
 		canvas.dataset.steer = String(Math.round(world.steerInput * 100) / 100);
 		canvas.dataset.throttle = String(world.throttle);
@@ -151,7 +163,10 @@
 		if (phase === 'move' && !pointers.steer.has(event.pointerId)) return;
 		event.preventDefault();
 		event.stopPropagation();
-		if (phase === 'down') capturePointer(event);
+		if (phase === 'down') {
+			capturePointer(event);
+			void ensureAudio();
+		}
 		const box = (wheelEl ?? (event.currentTarget as HTMLElement)).getBoundingClientRect();
 		const steer = haulSteerFromPad(event.clientX, box.left, box.width);
 		if (phase === 'down') haulPointerDown(pointers, 'steer', event.pointerId, steer);
@@ -170,12 +185,34 @@
 		event.stopPropagation();
 		if (down) {
 			capturePointer(event);
+			void ensureAudio();
 			haulPointerDown(pointers, kind, event.pointerId);
 		} else {
 			haulPointerUp(pointers, event.pointerId);
 		}
 		applyPointers();
 		if (!down) save();
+	}
+
+	async function ensureAudio() {
+		world.audioWanted = true;
+		primeHaulAudio();
+		if (audioOn) return;
+		const ok = await unlockHaulAudio();
+		if (!ok) return;
+		audioOn = true;
+		setHaulMuted(false);
+		paint();
+	}
+
+	function noteScare() {
+		if (world.scareCount === heardScare) return;
+		if (world.scare && audioOn) {
+			playHaulScare(world.scare.kind);
+			heardScare = world.scareCount;
+			return;
+		}
+		if (!world.scare) heardScare = world.scareCount;
 	}
 
 	function togglePause() {
@@ -187,28 +224,6 @@
 	function toggleDock() {
 		world.dockCollapsed = !world.dockCollapsed;
 		save();
-	}
-
-	function toggleDetail() {
-		world.lowDetail = !world.lowDetail;
-		save();
-		paint();
-	}
-
-	async function toggleAudio() {
-		if (!audioOn) {
-			const ok = await unlockHaulAudio();
-			if (!ok) return;
-			audioOn = true;
-			world.audioWanted = true;
-			setHaulMuted(false);
-			save();
-			paint();
-			return;
-		}
-		audioOn = false;
-		setHaulMuted(true);
-		paint();
 	}
 
 	function restart() {
@@ -239,6 +254,8 @@
 
 	onMount(() => {
 		world = readHaulSave();
+		world.audioWanted = true;
+		void ensureAudio();
 		if (window.matchMedia('(max-width: 320px)').matches) world.dockCollapsed = true;
 		let scene: CargoScene | null = null;
 		let raf = 0;
@@ -252,6 +269,7 @@
 		world.reducedMotion = motion.matches;
 
 		const onKeyDown = (event: KeyboardEvent) => {
+			void ensureAudio();
 			if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)
 				return;
 			const control = haulControlFromKeyboard(event);
@@ -317,6 +335,7 @@
 				}
 				scene?.sync(world, { reducedMotion: motion.matches });
 				scene?.render(now);
+				noteScare();
 				paint(canvas);
 				raf = requestAnimationFrame(loop);
 			};
@@ -357,8 +376,8 @@
 	<title>轻心 · {title}</title>
 </svelte:head>
 
-<div class="haul-play">
-	<header class="top qx-glass" data-hud="top">
+<div class="haul-play" class:dock-open={!world.dockCollapsed}>
+	<header class="top qx-dock-glass" data-hud="top">
 		<a href="/modules/games" class="{LINK_CLASS} hud-back" data-hud="back">← 返回目录</a>
 		<h1 class="sr-only">{title}</h1>
 		<ul class="stats" aria-label="重卡进度" data-hud="stats">
@@ -386,6 +405,32 @@
 		<canvas bind:this={canvasEl} class="h-full w-full" aria-label="重卡公路"></canvas>
 		{#if sceneFailed}
 			<p class="fail">这台设备画不出公路。方向键仍可开车。</p>
+		{/if}
+		{#if world.scare}
+			<div
+				class="scare"
+				class:still={world.reducedMotion}
+				data-scare={world.scare.kind}
+				role="status"
+			>
+				{#if world.scare.kind === 'ghost'}
+					<div class="face ghost" aria-hidden="true">
+						<span class="eye"></span>
+						<span class="eye"></span>
+						<span class="smile"></span>
+					</div>
+					<p>卡通幽灵：呀！</p>
+				{:else}
+					<div class="face alien" aria-hidden="true">
+						<span class="ant"></span>
+						<span class="ant right"></span>
+						<span class="eye"></span>
+						<span class="eye"></span>
+						<span class="smile"></span>
+					</div>
+					<p>卡通外星人：嗨！</p>
+				{/if}
+			</div>
 		{/if}
 		<div
 			bind:this={wheelEl}
@@ -443,23 +488,17 @@
 	</div>
 
 	{#if !world.dockCollapsed}
-		<section class="dock qx-glass" aria-label="重卡操作">
-			<p class="notice" aria-live="polite">{world.notice}</p>
-			<p class="need">
-				A/D 转向，W 加油，S 刹车，R 倒车。左边方向盘可回正，右边油门刹车倒车。倒车时方向盘仍按车头左右，不是按行驶方向。没有通关。
+		<section class="dock qx-dock-glass" aria-label="重卡操作" data-haul-dock>
+			<p class="hint" aria-live="polite">
+				<span class="notice">{world.notice}</span>
+				<span class="need">{HAUL_HELP}</span>
 			</p>
 			<div class="actions">
-				<Button class="min-h-12 px-5" variant="secondary" onclick={recover}>回收</Button>
-				<Button class="min-h-12 px-5" variant="secondary" onclick={toggleReverse}>
+				<button type="button" class="dock-btn" onclick={recover}>回收</button>
+				<button type="button" class="dock-btn" onclick={toggleReverse}>
 					{world.gear === 'reverse' ? '挂前进' : '挂倒车'}
-				</Button>
-				<Button class="min-h-12 px-5" variant="secondary" onclick={toggleDetail}>
-					{world.lowDetail ? '高细腻' : '低细腻'}
-				</Button>
-				<Button class="min-h-12 px-5" variant="secondary" onclick={toggleAudio}>
-					{audioOn ? '静音' : '引擎声'}
-				</Button>
-				<Button class="min-h-12 px-5" variant="secondary" onclick={restart}>重新开始</Button>
+				</button>
+				<button type="button" class="dock-btn" onclick={restart}>重新开始</button>
 			</div>
 		</section>
 	{/if}
@@ -480,13 +519,22 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.35rem 0.5rem;
-		margin: 0.4rem 0.65rem 0;
-		padding: 0.4rem 0.6rem;
-		padding-top: max(0.4rem, env(safe-area-inset-top));
-		border-radius: 1.15rem;
-		z-index: 10;
+		gap: 0.2rem 0.4rem;
+		margin: 0.28rem 0.45rem 0;
+		padding: 0.18rem 0.45rem;
+		padding-top: max(0.18rem, env(safe-area-inset-top));
+		border-radius: 0.9rem;
+		z-index: 12;
 		flex-shrink: 0;
+	}
+
+	.top :global(a),
+	.top :global(button) {
+		min-height: 1.8rem;
+		padding-inline: 0.45rem;
+		font-size: 0.78rem;
+		line-height: 1.15;
+		white-space: nowrap;
 	}
 
 	.hud-back {
@@ -507,12 +555,13 @@
 		flex-direction: column;
 		align-items: center;
 		white-space: nowrap;
+		font-size: 0.92rem;
 		font-weight: 600;
-		line-height: 1.15;
+		line-height: 1.05;
 	}
 
 	.stats span {
-		font-size: 0.65rem;
+		font-size: 0.58rem;
 		font-weight: 500;
 		color: var(--qx-muted);
 	}
@@ -541,6 +590,178 @@
 		padding: 1rem;
 		text-align: center;
 		color: var(--qx-muted);
+	}
+
+	.scare {
+		position: absolute;
+		left: 50%;
+		top: 40%;
+		z-index: 7;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.15rem;
+		min-width: 8.2rem;
+		padding: 0.5rem 0.75rem 0.6rem;
+		border-radius: 1.15rem;
+		pointer-events: none;
+		transform: translate(-50%, -50%);
+		color: var(--qx-text);
+		background: color-mix(in oklab, var(--qx-card) 84%, transparent);
+		border: 2px solid color-mix(in oklab, var(--qx-text) 32%, transparent);
+		box-shadow:
+			0 18px 36px -18px rgb(0 0 0 / 0.45),
+			inset 0 1px 0 color-mix(in oklab, white 60%, transparent);
+		animation: spook-pop 0.28s cubic-bezier(0.16, 1.4, 0.4, 1) both;
+	}
+
+	.scare::before {
+		content: '';
+		position: absolute;
+		inset: -1.5rem;
+		z-index: -1;
+		border-radius: 999px;
+		background: radial-gradient(
+			circle,
+			color-mix(in oklab, #c4b5fd 72%, transparent),
+			transparent 68%
+		);
+	}
+
+	.scare[data-scare='alien']::before {
+		background: radial-gradient(
+			circle,
+			color-mix(in oklab, #bef264 68%, transparent),
+			transparent 68%
+		);
+	}
+
+	.scare p {
+		margin: 0;
+		font-size: 0.92rem;
+		font-weight: 800;
+		line-height: 1.2;
+	}
+
+	.face {
+		position: relative;
+		width: 4.4rem;
+		height: 4.8rem;
+	}
+
+	.face.ghost {
+		border-radius: 2.2rem 2.2rem 1.1rem 1.1rem;
+		background: linear-gradient(#fff, #ddd6fe);
+		box-shadow: inset 0 0 0 3px #5b21b6;
+	}
+
+	.face.alien {
+		border-radius: 2.2rem 2.2rem 1.4rem 1.4rem;
+		background: linear-gradient(#d9f99d, #84cc16);
+		box-shadow: inset 0 0 0 3px #14532d;
+	}
+
+	.eye,
+	.smile,
+	.ant {
+		position: absolute;
+		display: block;
+	}
+
+	.ghost .eye {
+		top: 1.35rem;
+		width: 0.72rem;
+		height: 0.9rem;
+		border-radius: 999px;
+		background: #312e81;
+	}
+
+	.ghost .eye:first-child {
+		left: 0.85rem;
+	}
+
+	.ghost .eye:nth-child(2) {
+		right: 0.85rem;
+	}
+
+	.alien .eye {
+		top: 1.55rem;
+		width: 0.85rem;
+		height: 1.05rem;
+		border-radius: 999px;
+		background: #0f172a;
+		box-shadow: inset 0.16rem 0.18rem 0 #fff;
+	}
+
+	.alien .eye:nth-child(3) {
+		left: 0.7rem;
+	}
+
+	.alien .eye:nth-child(4) {
+		right: 0.7rem;
+	}
+
+	.ghost .smile,
+	.alien .smile {
+		left: 1.35rem;
+		width: 1.55rem;
+		height: 0.7rem;
+		border: 3px solid #fb7185;
+		border-top: 0;
+		border-radius: 0 0 1rem 1rem;
+		background: transparent;
+	}
+
+	.ghost .smile {
+		top: 2.55rem;
+	}
+
+	.alien .smile {
+		top: 2.85rem;
+		border-color: #14532d;
+	}
+
+	.ant {
+		top: 0.15rem;
+		width: 3px;
+		height: 0.7rem;
+		border-radius: 999px;
+		background: #14532d;
+	}
+
+	.ant::after {
+		content: '';
+		position: absolute;
+		left: -0.18rem;
+		top: -0.28rem;
+		width: 0.42rem;
+		height: 0.42rem;
+		border-radius: 999px;
+		background: #d9f99d;
+		box-shadow: inset 0 0 0 2px #14532d;
+	}
+
+	.ant:not(.right) {
+		left: 1.15rem;
+	}
+
+	.ant.right {
+		right: 1.15rem;
+	}
+
+	@keyframes spook-pop {
+		0% {
+			transform: translate(-50%, -42%) scale(0.2) rotate(-8deg);
+			opacity: 0;
+		}
+		60% {
+			transform: translate(-50%, -50%) scale(1.08) rotate(3deg);
+			opacity: 1;
+		}
+		100% {
+			transform: translate(-50%, -50%) scale(1) rotate(0);
+			opacity: 1;
+		}
 	}
 
 	.wheel {
@@ -636,30 +857,64 @@
 	}
 
 	.dock {
-		flex-shrink: 0;
-		margin: 0.35rem 0.65rem max(0.4rem, env(safe-area-inset-bottom));
-		padding: 0.7rem 0.75rem 0.65rem;
-		border-radius: 1.35rem;
-		z-index: 10;
-	}
-
-	.notice {
+		position: absolute;
+		left: 0.4rem;
+		right: 0.4rem;
+		bottom: max(0.28rem, env(safe-area-inset-bottom));
 		margin: 0;
-		font-size: 0.85rem;
-		color: var(--qx-muted);
+		padding: 0.26rem 0.48rem 0.3rem;
+		border-radius: 0.9rem;
+		z-index: 11;
 	}
 
-	.need {
-		margin: 0.25rem 0 0;
-		font-size: 0.95rem;
-		font-weight: 600;
+	.hint {
+		margin: 0 0 0.18rem;
+		font-size: 0.68rem;
+		line-height: 1.25;
+		color: var(--qx-muted);
+		text-wrap: pretty;
+	}
+
+	.hint .need {
+		font-weight: 700;
+		color: var(--qx-text);
 	}
 
 	.actions {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.4rem;
-		margin-top: 0.55rem;
+		gap: 0.28rem;
+		margin: 0;
+	}
+
+	.dock-btn {
+		min-height: 1.65rem;
+		padding: 0.05rem 0.55rem;
+		border-radius: 0.6rem;
+		border: 1px solid color-mix(in oklab, white 34%, var(--qx-line));
+		background: color-mix(in oklab, var(--qx-card) 46%, transparent);
+		color: var(--qx-text);
+		font-size: 0.72rem;
+		font-weight: 700;
+		line-height: 1.2;
+	}
+
+	.dock-btn:focus-visible {
+		outline: 2px solid var(--qx-primary);
+		outline-offset: 2px;
+	}
+
+	.scare.still {
+		animation: none;
+		transform: translate(-50%, -50%);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.scare,
+		.scare.still {
+			animation: none;
+			transform: translate(-50%, -50%);
+		}
 	}
 
 	.sr-only {
@@ -679,10 +934,12 @@
 		.pedals {
 			display: flex;
 		}
+	}
 
-		.actions :global(button) {
-			min-width: 44px;
-			min-height: 44px;
+	@media (pointer: coarse), (max-width: 720px) {
+		.dock-open .wheel,
+		.dock-open .pedals {
+			bottom: calc(4.15rem + env(safe-area-inset-bottom));
 		}
 	}
 
@@ -725,14 +982,14 @@
 
 		.top :global(.hud-btn) {
 			min-width: 0;
-			min-height: 2.5rem;
-			padding-inline: 0.55rem;
-			font-size: 0.85rem;
+			min-height: 1.75rem;
+			padding-inline: 0.4rem;
+			font-size: 0.75rem;
 		}
 	}
 
 	@media (max-width: 320px) {
-		.need {
+		.hint {
 			display: none;
 		}
 	}
@@ -743,20 +1000,11 @@
 		}
 
 		.dock {
-			padding: 0.45rem 0.6rem 0.5rem;
+			padding: 0.22rem 0.4rem 0.26rem;
 		}
 
-		.notice {
-			display: none;
-		}
-
-		.need {
-			font-size: 0.8rem;
-			margin-top: 0;
-		}
-
-		.actions {
-			margin-top: 0.4rem;
+		.hint {
+			font-size: 0.64rem;
 		}
 
 		.wheel {

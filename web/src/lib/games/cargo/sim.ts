@@ -3,6 +3,9 @@ export const ROAD_POOL = 12;
 export const TREE_POOL = 80;
 export const BUILDING_POOL = 40;
 export const CAR_POOL = 6;
+export const SPOOK_POOL = 10;
+export const SCARE_MS = 1600;
+export const HAUL_HELP = 'A/D 转，W 油，S 刹，R 倒。';
 export const WHEELBASE = 6.4;
 export const MAX_SPEED = 26;
 export const MAX_REVERSE = 7;
@@ -53,6 +56,26 @@ export type DummyCar = {
 	speed: number;
 };
 
+export type SpookKind = 'ghost' | 'alien';
+
+export type RoadSpook = {
+	id: string;
+	kind: SpookKind;
+	pieceId: string;
+	s: number;
+	lane: number;
+};
+
+export type HaulScare = {
+	kind: SpookKind;
+	until: number;
+};
+
+export function haulResumeNotice(odometer: number) {
+	if (odometer > 40) return `已开 ${(odometer / 1000).toFixed(1)} 公里。`;
+	return '弯要提前打。';
+}
+
 export type HaulWorld = {
 	seed: number;
 	seq: number;
@@ -60,6 +83,9 @@ export type HaulWorld = {
 	trees: SceneryBit[];
 	buildings: SceneryBit[];
 	cars: DummyCar[];
+	spooks: RoadSpook[];
+	scare: HaulScare | null;
+	scareCount: number;
 	x: number;
 	z: number;
 	yaw: number;
@@ -97,10 +123,12 @@ export type HaulWorld = {
 	freeTree: string[];
 	freeBuild: string[];
 	freeCar: string[];
+	freeSpook: string[];
 	nextRoad: number;
 	nextTree: number;
 	nextBuild: number;
 	nextCar: number;
+	nextSpook: number;
 	rng: () => number;
 };
 
@@ -146,7 +174,7 @@ function alloc(
 	free: string[],
 	prefix: string,
 	world: HaulWorld,
-	kind: 'road' | 'tree' | 'build' | 'car'
+	kind: 'road' | 'tree' | 'build' | 'car' | 'spook'
 ) {
 	const reused = free.pop();
 	if (reused) return reused;
@@ -162,8 +190,12 @@ function alloc(
 		world.nextBuild += 1;
 		return `${prefix}${world.nextBuild}`;
 	}
-	world.nextCar += 1;
-	return `${prefix}${world.nextCar}`;
+	if (kind === 'car') {
+		world.nextCar += 1;
+		return `${prefix}${world.nextCar}`;
+	}
+	world.nextSpook += 1;
+	return `${prefix}${world.nextSpook}`;
 }
 
 export function minPieceRadius(piece: RoadPiece) {
@@ -343,6 +375,28 @@ function scatterScenery(world: HaulWorld, piece: RoadPiece) {
 			speed: 9 + world.rng() * 6
 		});
 	}
+	placeSpook(world, piece);
+}
+
+function spookPlan(piece: RoadPiece): { kind: SpookKind; s: number } | null {
+	if (piece.branch === 'exit') return null;
+	if (piece.seq === 0) return { kind: 'ghost', s: Math.min(72, piece.length * 0.64) };
+	if (piece.seq === 1) return { kind: 'alien', s: piece.length * 0.5 };
+	if (piece.seq % 4 !== 0) return null;
+	return { kind: piece.seq % 8 === 0 ? 'alien' : 'ghost', s: piece.length * 0.58 };
+}
+
+function placeSpook(world: HaulWorld, piece: RoadPiece) {
+	const plan = spookPlan(piece);
+	if (!plan || world.spooks.length >= SPOOK_POOL) return;
+	if (world.spooks.some((spook) => spook.pieceId === piece.id)) return;
+	world.spooks.push({
+		id: alloc(world.freeSpook, 's', world, 'spook'),
+		kind: plan.kind,
+		pieceId: piece.id,
+		s: plan.s,
+		lane: 0
+	});
 }
 
 function recyclePiece(world: HaulWorld, piece: RoadPiece) {
@@ -357,6 +411,9 @@ function recyclePiece(world: HaulWorld, piece: RoadPiece) {
 	const dropC = world.cars.filter((c) => c.pieceId === piece.id);
 	for (const c of dropC) world.freeCar.push(c.id);
 	world.cars = world.cars.filter((c) => c.pieceId !== piece.id);
+	const dropS = world.spooks.filter((spook) => spook.pieceId === piece.id);
+	for (const spook of dropS) world.freeSpook.push(spook.id);
+	world.spooks = world.spooks.filter((spook) => spook.pieceId !== piece.id);
 	for (const other of world.pieces) {
 		other.exits = other.exits.filter((id) => id !== piece.id);
 	}
@@ -491,12 +548,19 @@ export function dummyCarPose(world: HaulWorld, car: DummyCar) {
 	return poseOnPiece(piece, car.s, car.lane);
 }
 
+export function spookPose(world: HaulWorld, spook: RoadSpook) {
+	const piece = world.pieces.find((p) => p.id === spook.pieceId);
+	if (!piece) return null;
+	return poseOnPiece(piece, spook.s, spook.lane);
+}
+
 export function haulPools(world: HaulWorld) {
 	return {
 		roads: world.pieces.length,
 		trees: world.trees.length,
 		buildings: world.buildings.length,
-		cars: world.cars.length
+		cars: world.cars.length,
+		spooks: world.spooks.length
 	};
 }
 
@@ -512,6 +576,9 @@ export function createHaul(
 		trees: [],
 		buildings: [],
 		cars: [],
+		spooks: [],
+		scare: null,
+		scareCount: 0,
 		x: 0,
 		z: 0,
 		yaw: 0,
@@ -532,11 +599,11 @@ export function createHaul(
 		pieceLength: 110,
 		pieceId: '',
 		lateral: 0,
-		notice: '方向盘转向，右脚加油，左脚刹车。车很沉，弯要提前打。',
+		notice: haulResumeNotice(0),
 		paused: false,
 		lowDetail: false,
 		reducedMotion: false,
-		audioWanted: false,
+		audioWanted: true,
 		dockCollapsed: false,
 		recovered: false,
 		recoverCount: 0,
@@ -549,10 +616,12 @@ export function createHaul(
 		freeTree: [],
 		freeBuild: [],
 		freeCar: [],
+		freeSpook: [],
 		nextRoad: 0,
 		nextTree: 0,
 		nextBuild: 0,
 		nextCar: 0,
+		nextSpook: 0,
 		rng
 	};
 	const first = makePiece(
@@ -637,7 +706,7 @@ export function recoverHaul(world: HaulWorld) {
 	world.stuckT = 0;
 	world.offRoadT = 0;
 	world.recoverCount += 1;
-	world.notice = '回收到上一个路面。里程还在。';
+	world.notice = '回到路面了。里程还在。';
 	world.onRoad = true;
 	ensureAhead(world);
 }
@@ -658,7 +727,28 @@ function tickCars(world: HaulWorld, dt: number) {
 	}
 }
 
+function truckTouches(world: HaulWorld, x: number, z: number) {
+	const ahead = haulAhead(world.yaw);
+	const nose = Math.hypot(x - (world.x + ahead.x * 2.1), z - (world.z + ahead.z * 2.1));
+	const body = Math.hypot(x - world.x, z - world.z);
+	return Math.min(nose, body) < 3.1;
+}
+
+function bumpSpooks(world: HaulWorld) {
+	if (world.scare || Math.abs(world.speed) < 1.6) return;
+	for (const spook of world.spooks) {
+		const pose = spookPose(world, spook);
+		if (!pose || !truckTouches(world, pose.x, pose.z)) continue;
+		world.spooks = world.spooks.filter((item) => item.id !== spook.id);
+		world.freeSpook.push(spook.id);
+		world.scare = { kind: spook.kind, until: world.t + SCARE_MS };
+		world.scareCount += 1;
+		return;
+	}
+}
+
 function tick(world: HaulWorld, dt: number) {
+	if (world.scare && world.t >= world.scare.until) world.scare = null;
 	const sec = dt / 1000;
 	world.t += dt;
 	const hit = projectPoint(world, world.x, world.z);
@@ -690,7 +780,7 @@ function tick(world: HaulWorld, dt: number) {
 
 	if (!world.onRoad) {
 		world.speed *= Math.max(0, 1 - 1.8 * sec);
-		world.notice = '轧到路肩了。打回路面，或等回收。';
+		world.notice = '轧到路肩了。';
 		world.offRoadT += dt;
 		if (Math.abs(world.speed) < 2.2) world.stuckT += dt;
 		if (hit && Math.abs(world.speed) > 1) {
@@ -700,9 +790,7 @@ function tick(world: HaulWorld, dt: number) {
 	} else {
 		world.stuckT = 0;
 		world.offRoadT = 0;
-		if (world.notice.startsWith('轧到')) {
-			world.notice = '方向盘转向，右脚加油，左脚刹车。车很沉，弯要提前打。';
-		}
+		if (world.notice.startsWith('轧到')) world.notice = haulResumeNotice(world.odometer);
 		if (Math.abs(world.speed) > 3) {
 			world.checkpoint = {
 				x: world.x,
@@ -742,6 +830,7 @@ function tick(world: HaulWorld, dt: number) {
 		}
 	}
 
+	bumpSpooks(world);
 	tickCars(world, dt);
 	ensureAhead(world);
 }

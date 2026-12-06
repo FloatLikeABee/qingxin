@@ -136,8 +136,11 @@ test.describe('重卡', () => {
 		const road = await waitRoad(page);
 		await expect(page.locator('[data-qx-nebula]')).toHaveCount(0);
 		await expect(page.getByRole('button', { name: '暂停' })).toBeVisible();
-		await expect(page.getByRole('button', { name: '引擎声' })).toBeVisible();
+		await expect(page.getByRole('button', { name: '引擎声' })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: '低细腻' })).toHaveCount(0);
 		await expect(page.getByRole('button', { name: '回收' })).toBeVisible();
+		await expect(page.getByText('A/D 转，W 油，S 刹，R 倒。')).toBeVisible();
+		await expect(road).toHaveAttribute('data-audio-wanted', '1');
 		await expect(page.getByRole('slider', { name: '方向盘' })).toBeHidden();
 		const start = await readRoad(road);
 		expect(start.biome).toBe('highway');
@@ -156,10 +159,13 @@ test.describe('重卡', () => {
 		const poseD = await readRoad(road);
 		await page.keyboard.down('d');
 		await expect
-			.poll(async () => {
-				const now = await readRoad(road);
-				return cabRightDelta(poseD, now);
-			}, { timeout: 8_000 })
+			.poll(
+				async () => {
+					const now = await readRoad(road);
+					return cabRightDelta(poseD, now);
+				},
+				{ timeout: 8_000 }
+			)
 			.toBeGreaterThan(0.2);
 		await expect.poll(async () => Number(await road.getAttribute('data-steer'))).toBe(1);
 		await page.keyboard.down('a');
@@ -220,10 +226,13 @@ test.describe('重卡', () => {
 		const poseR = await readRoad(road);
 		await page.keyboard.down('d');
 		await expect
-			.poll(async () => {
-				const now = await readRoad(road);
-				return cabRightDelta(poseR, now);
-			}, { timeout: 8_000 })
+			.poll(
+				async () => {
+					const now = await readRoad(road);
+					return cabRightDelta(poseR, now);
+				},
+				{ timeout: 8_000 }
+			)
 			.toBeGreaterThan(0.15);
 		await shot(page, 'cargo-haul-reverse-1280');
 		await page.keyboard.up('d');
@@ -304,6 +313,93 @@ test.describe('重卡', () => {
 			await expect(canvas).toBeVisible();
 			await expect(page.locator('canvas[data-ready="1"]')).toBeVisible({ timeout: 20_000 });
 		}
+	});
+});
+
+test.describe('重卡玻璃惊吓', () => {
+	test('compact glass bars leave a large road, and a bump pops a cartoon', async ({ page }) => {
+		test.setTimeout(90_000);
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await boot(page, 'dark');
+		await page.goto('/modules/games/cargo-haul/play', { waitUntil: 'networkidle' });
+		const road = await waitRoad(page);
+		await expect(page.getByRole('button', { name: '引擎声' })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: '静音' })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: '低细腻' })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: '高细腻' })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: '回收' })).toBeVisible();
+		await expect(page.getByRole('button', { name: '挂倒车' })).toBeVisible();
+		await expect(page.getByRole('button', { name: '重新开始' })).toBeVisible();
+		await expect(page.getByRole('button', { name: '暂停' })).toBeVisible();
+		await expect(road).toHaveAttribute('data-audio-wanted', '1');
+		const dock = page.getByRole('region', { name: '重卡操作' });
+		await expect(dock).toHaveClass(/qx-dock-glass/);
+		await expect(page.locator('[data-hud="top"]')).toHaveClass(/qx-dock-glass/);
+		const stage = await page.locator('[data-play="cargo"]').boundingBox();
+		const dockBox = await dock.boundingBox();
+		expect((stage?.height ?? 0) / 800).toBeGreaterThan(0.84);
+		expect(dockBox?.height ?? 999).toBeLessThan(88);
+		await assertHudClear(page);
+		await shot(page, 'cargo-haul-glass-1280');
+
+		await focusStage(page);
+		await page.keyboard.down('w');
+		await expect.poll(async () => road.getAttribute('data-audio'), { timeout: 8_000 }).toBe('1');
+		await expect
+			.poll(async () => (await road.getAttribute('data-scare')) ?? '', { timeout: 20_000 })
+			.not.toBe('');
+		const scare = page.getByRole('status');
+		await expect(scare).toBeVisible();
+		await expect(scare).toContainText(/呀！|嗨！/);
+		await expect(road).toHaveAttribute('data-paused', '0');
+		await shot(page, 'cargo-haul-scare-1280');
+		await page.keyboard.up('w');
+
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.reload({ waitUntil: 'networkidle' });
+		const roadNarrow = await waitRoad(page);
+		await expect(page.getByRole('button', { name: '油门', exact: true })).toBeVisible();
+		await expect(page.getByRole('slider', { name: '方向盘' })).toBeVisible();
+		await assertHudClear(page);
+		const stageNarrow = await page.locator('[data-play="cargo"]').boundingBox();
+		const dockNarrow = await page.getByRole('region', { name: '重卡操作' }).boundingBox();
+		const wheelNarrow = await page.getByRole('slider', { name: '方向盘' }).boundingBox();
+		const goNarrow = await page.getByRole('button', { name: '油门', exact: true }).boundingBox();
+		expect((stageNarrow?.height ?? 0) / 844).toBeGreaterThan(0.78);
+		expect(dockNarrow?.height ?? 999).toBeLessThan(96);
+		if (wheelNarrow && dockNarrow) expect(boxesOverlap(wheelNarrow, dockNarrow)).toBe(false);
+		if (goNarrow && dockNarrow) expect(boxesOverlap(goNarrow, dockNarrow)).toBe(false);
+		await shot(page, 'cargo-haul-glass-390');
+		await focusStage(page);
+		await page.keyboard.down('w');
+		await expect
+			.poll(async () => (await roadNarrow.getAttribute('data-scare')) ?? '', { timeout: 20_000 })
+			.not.toBe('');
+		await expect(page.getByRole('status')).toBeVisible();
+		await shot(page, 'cargo-haul-scare-390');
+		await page.keyboard.up('w');
+
+		await page.addInitScript(() => {
+			localStorage.setItem('qingxin.theme', 'light');
+		});
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await page.goto('/modules/games/cargo-haul/play', { waitUntil: 'networkidle' });
+		const roadLight = await waitRoad(page);
+		await expect(page.locator('html')).not.toHaveClass(/dark/);
+		await focusStage(page);
+		await page.keyboard.down('w');
+		await expect
+			.poll(async () => (await roadLight.getAttribute('data-scare')) ?? '', { timeout: 20_000 })
+			.not.toBe('');
+		const lightScare = page.getByRole('status');
+		await expect(lightScare).toBeVisible();
+		const colors = await lightScare.evaluate((el) => {
+			const style = getComputedStyle(el);
+			return { color: style.color, background: style.backgroundColor };
+		});
+		expect(colors.color).not.toBe(colors.background);
+		await shot(page, 'cargo-haul-scare-light-1280');
+		await page.keyboard.up('w');
 	});
 });
 
