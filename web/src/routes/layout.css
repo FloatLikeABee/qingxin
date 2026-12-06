@@ -496,11 +496,118 @@ dialog::backdrop {
 	border-color: color-mix(in oklab, #e7f0ff 48%, transparent);
 }
 
+.qx-back {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	width: max-content;
+	max-width: 100%;
+	min-height: 2.75rem;
+	padding: 0.2rem 0.95rem 0.2rem 0.4rem;
+	border-radius: 999px;
+	color: var(--qx-text);
+	font-size: 0.875rem;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	line-height: 1.2;
+	text-decoration: none;
+	background-color: color-mix(in oklab, var(--qx-card) 78%, transparent);
+	transition:
+		filter 180ms ease,
+		transform 180ms ease;
+}
+
+.dark .qx-back {
+	background-color: color-mix(in oklab, #31445f 88%, transparent);
+}
+
+.qx-back:hover {
+	filter: brightness(1.08);
+}
+
+.qx-back:focus-visible {
+	outline: 2px solid var(--qx-primary);
+	outline-offset: 3px;
+}
+
+.qx-back:active {
+	transform: scale(0.98);
+}
+
+.qx-back-mark {
+	display: inline-grid;
+	flex: 0 0 auto;
+	place-items: center;
+	width: 1.7rem;
+	height: 1.7rem;
+	border-radius: 999px;
+	background: color-mix(in oklab, var(--qx-primary) 28%, transparent);
+	box-shadow:
+		inset 0 1px 0 color-mix(in oklab, white 55%, transparent),
+		inset 0 0 0 1px color-mix(in oklab, var(--qx-primary) 50%, transparent);
+}
+
+.qx-back-mark::before {
+	content: '';
+	width: 0.42rem;
+	height: 0.42rem;
+	margin-left: 0.12rem;
+	border-bottom: 2px solid var(--qx-text);
+	border-left: 2px solid var(--qx-text);
+	transform: rotate(45deg);
+}
+
+/* Entrance pages and the games catalog stay inside the viewport.
+   The catalog list scrolls inside its section; an entrance blurb scrolls
+   only if a theme still cannot fit after the preview and copy are tightened. */
+html:is(:has(.game-entrance), :has(.games-catalog)),
+body:is(:has(.game-entrance), :has(.games-catalog)) {
+	height: 100dvh;
+	max-height: 100dvh;
+	overflow: hidden;
+}
+
+.qx-shell:is(:has(.game-entrance), :has(.games-catalog)) {
+	height: 100dvh;
+	max-height: 100dvh;
+	min-height: 0;
+	overflow: hidden;
+}
+
+.qx-shell:is(:has(.game-entrance), :has(.games-catalog)) .qx-shell-column {
+	height: 100dvh;
+	max-height: 100dvh;
+	min-height: 0;
+	overflow: hidden;
+}
+
+.qx-shell:is(:has(.game-entrance), :has(.games-catalog)) #qx-main {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	overflow: hidden;
+}
+
+.qx-shell:has(.game-entrance) #qx-main {
+	padding-top: 0.55rem;
+	padding-bottom: 0.65rem;
+}
+
+.qx-shell:has(.games-catalog) .games-catalog {
+	flex: 1 1 auto;
+	width: 100%;
+	min-height: 0;
+	overflow-x: hidden;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
 	.qx-glass,
 	.qx-glass-field,
 	.qx-chip,
-	.qx-dock-glass {
+	.qx-dock-glass,
+	.qx-back {
 		background: var(--qx-card);
 		background-image: none;
 		backdrop-filter: none;
@@ -519,7 +626,8 @@ dialog::backdrop {
 	.qx-glass,
 	.qx-glass-field,
 	.qx-chip,
-	.qx-dock-glass {
+	.qx-dock-glass,
+	.qx-back {
 		background: var(--qx-card);
 		background-image: none;
 		backdrop-filter: none;
@@ -532,10 +640,17 @@ dialog::backdrop {
 	.qx-glass,
 	.qx-glass-field,
 	.qx-chip,
-	.qx-dock-glass {
+	.qx-dock-glass,
+	.qx-back {
 		backdrop-filter: none;
 		-webkit-backdrop-filter: none;
 		background: var(--qx-card);
 		background-image: none;
+	}
+
+	.qx-back,
+	.qx-back:active {
+		transition: none;
+		transform: none;
 	}
 }

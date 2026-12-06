@@ -67,7 +67,7 @@
 	<PrivacyGate />
 	<Toast />
 
-	<div class="relative z-10 flex min-h-dvh w-full min-w-0 flex-col">
+	<div class="qx-shell-column relative z-10 flex min-h-dvh w-full min-w-0 flex-col">
 		{#if !playView}
 			<header
 				bind:this={headerEl}
