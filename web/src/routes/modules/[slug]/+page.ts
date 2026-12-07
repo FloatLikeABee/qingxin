@@ -2,6 +2,10 @@ import { error } from '@sveltejs/kit';
 import { getModule, MODULES } from '#lib/modules';
 import type { EntryGenerator, PageLoad } from './$types';
 
+// Every catalog slug now has its own route. An empty entries() list cannot be
+// prerendered, and the shell is only a client fallback for an unknown slug.
+export const prerender = false;
+
 export const entries: EntryGenerator = () =>
 	MODULES.filter(
 		(item) =>
@@ -9,6 +13,7 @@ export const entries: EntryGenerator = () =>
 				'mood',
 				'hustle',
 				'finance',
+				'elder',
 				'pet',
 				'local',
 				'health',
