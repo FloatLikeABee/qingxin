@@ -34,6 +34,7 @@
 		type KitchenHitMode,
 		type KitchenWorld
 	} from './sim';
+	import { TEXELS_PER_METER, VOXELS_PER_METER } from './pixels';
 
 	const DRAG_PX = 12;
 	const HEATS: Heat[] = ['low', 'high', 'off'];
@@ -85,6 +86,8 @@
 		canvas.dataset.platecap = String(PLATE_CAP);
 		canvas.dataset.narrow = world.narrow ? '1' : '0';
 		canvas.dataset.spoon = '1';
+		canvas.dataset.voxelsPerM = String(VOXELS_PER_METER);
+		canvas.dataset.texelsPerM = String(TEXELS_PER_METER);
 		canvas.dataset.order = world.order?.label ?? '';
 		canvas.dataset.service = String(world.service.length);
 		canvas.dataset.lastTaste = world.service.at(-1)?.taste ?? '';
@@ -521,14 +524,14 @@
 					{/each}
 				</div>
 				<div class="actions">
-				<Button class="min-h-11 px-3" variant="secondary" onclick={toggleDetail}>
-					{world.lowDetail ? '高细腻' : '低细腻'}
-				</Button>
-				<Button class="min-h-11 px-3" variant="secondary" onclick={toggleAudio}>
-					{audioOn ? '静音' : '锅气'}
-				</Button>
-				<Button class="min-h-11 px-3" variant="secondary" onclick={wash}>洗碗</Button>
-				<Button class="min-h-11 px-3" variant="secondary" onclick={restart}>重新开始</Button>
+					<Button class="min-h-11 px-3" variant="secondary" onclick={toggleDetail}>
+						{world.lowDetail ? '高细腻' : '低细腻'}
+					</Button>
+					<Button class="min-h-11 px-3" variant="secondary" onclick={toggleAudio}>
+						{audioOn ? '静音' : '锅气'}
+					</Button>
+					<Button class="min-h-11 px-3" variant="secondary" onclick={wash}>洗碗</Button>
+					<Button class="min-h-11 px-3" variant="secondary" onclick={restart}>重新开始</Button>
 				</div>
 			</div>
 		</section>
