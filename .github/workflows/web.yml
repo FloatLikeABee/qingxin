@@ -6,9 +6,9 @@ on:
     paths:
       - 'web/**'
   pull_request:
-    branches: [main]
     paths:
       - 'web/**'
+      - '.github/workflows/web.yml'
 
 jobs:
   check:
