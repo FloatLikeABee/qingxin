@@ -57,7 +57,7 @@
 			>
 		{/each}
 	</div>
-	<Button class="mt-4 w-full" onclick={create} disabled={busy || !ready}>开始挑战</Button>
+	<Button class="qx-page-action mt-4" onclick={create} disabled={busy || !ready}>开始挑战</Button>
 </Card>
 
 {#each store.challenges as item (item.id)}
@@ -66,7 +66,7 @@
 			<h2 class="text-lg font-semibold">{item.name}</h2>
 			<Flame streak={item.currentStreak} />
 		</div>
-		<Button class="mt-4 w-full" onclick={() => checkin(item.id)}>
+		<Button class="qx-page-action mt-4" onclick={() => checkin(item.id)}>
 			{item.checkedInToday ? '今日已完成' : '完成今日任务'}
 		</Button>
 	</Card>

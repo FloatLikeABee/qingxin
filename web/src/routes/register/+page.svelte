@@ -50,7 +50,8 @@
 			{#if error}
 				<p class="text-base text-[var(--qx-danger)]">{error}</p>
 			{/if}
-			<Button type="submit" class="w-full" disabled={pending}>{pending ? '提交中…' : '注册'}</Button
+			<Button type="submit" class="qx-page-action" disabled={pending}
+				>{pending ? '提交中…' : '注册'}</Button
 			>
 		</form>
 	</Card>

@@ -119,7 +119,7 @@
 		{#if error}
 			<p class="text-rose-600">{error}</p>
 		{/if}
-		<Button class="min-h-14 w-full text-lg" onclick={addReminder}>保存提醒</Button>
+		<Button class="qx-page-action min-h-14 text-lg" onclick={addReminder}>保存提醒</Button>
 		<ul class="space-y-2 text-lg">
 			{#each reminders as item (item.id)}
 				<li>{item.time} {item.title}（周 {item.daysOfWeek.join(' / ')}）</li>

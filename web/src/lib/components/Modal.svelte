@@ -71,7 +71,7 @@
 			{@render children()}
 		</div>
 		{#if footer}
-			<div class="mt-6 flex flex-col gap-3">
+			<div class="mt-6 flex flex-wrap items-center gap-3">
 				{@render footer()}
 			</div>
 		{/if}

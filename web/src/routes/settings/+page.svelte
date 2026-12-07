@@ -196,7 +196,7 @@
 	<p class="text-base text-[var(--qx-muted)]">
 		将导出本地模拟会话与模块清单。真实云端数据会在 T1 接入后补齐。
 	</p>
-	<Button class="mt-5 w-full" disabled={pending} onclick={exportData}>下载 JSON</Button>
+	<Button class="qx-page-action mt-5" disabled={pending} onclick={exportData}>下载 JSON</Button>
 </Drawer>
 
 <Modal bind:open={deleteOpen} title="确认删除？">

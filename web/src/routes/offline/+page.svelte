@@ -17,6 +17,6 @@
 		<p class="mt-2 text-base text-[var(--qx-muted)]">
 			应用外壳仍可使用。已缓存的首页与模块会继续显示，网络恢复后会静默同步。
 		</p>
-		<Button class="mt-6 w-full" href="/">回到首页</Button>
+		<Button class="qx-page-action mt-6" href="/">回到首页</Button>
 	</Card>
 </section>

@@ -15,9 +15,9 @@
 	} = $props();
 </script>
 
-<div class="flex flex-col items-center px-4 py-10 text-center">
+<div class="qx-empty flex flex-col items-center px-4 py-10 text-center">
 	<div
-		class="mb-4 flex h-16 w-16 items-center justify-center rounded-3xl bg-[color-mix(in_srgb,var(--qx-primary)_14%,transparent)] text-[var(--qx-primary)]"
+		class="qx-empty-mark mb-4 flex h-16 w-16 items-center justify-center rounded-3xl bg-[color-mix(in_srgb,var(--qx-primary)_14%,transparent)] text-[var(--qx-primary)]"
 	>
 		<Icon name={icon} class="h-7 w-7" />
 	</div>

@@ -51,7 +51,7 @@
 	<Input label="标题" bind:value={title} />
 	<Input label="标签" hint="用逗号分隔" bind:value={tags} />
 	<Textarea label="正文" bind:value={content} class="mt-3" rows={5} />
-	<Button class="mt-4 w-full" onclick={add}>保存笔记</Button>
+	<Button class="qx-page-action mt-4" onclick={add}>保存笔记</Button>
 </Card>
 
 <Card>
