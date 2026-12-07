@@ -43,7 +43,7 @@
 	<h1 class="text-2xl font-semibold">技能树</h1>
 	<p class="mt-2 text-base text-[var(--qx-muted)]">自己点亮节点，也可以从模板复制一份。</p>
 	<Input label="新节点" bind:value={title} />
-	<Button class="mt-4 w-full" onclick={add}>添加节点</Button>
+	<Button class="qx-page-action mt-4" onclick={add}>添加节点</Button>
 	<div class="mt-3 grid gap-2 sm:grid-cols-2">
 		{#each store.templates as item (item.id)}
 			<Button variant="secondary" onclick={() => template(item.id)}>{item.title}模板</Button>

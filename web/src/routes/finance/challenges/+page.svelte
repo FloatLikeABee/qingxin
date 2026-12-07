@@ -40,7 +40,7 @@
 	<p class="mt-2 text-base text-[var(--qx-muted)]">每天手动打卡，不自动根据消费判失败。</p>
 	<Input label="名称" bind:value={name} />
 	<Input label="目标天数" bind:value={days} inputmode="numeric" />
-	<Button class="mt-4 w-full" onclick={create}>开始挑战</Button>
+	<Button class="qx-page-action mt-4" onclick={create}>开始挑战</Button>
 </Card>
 
 {#key tick}
@@ -56,7 +56,7 @@
 					style="width: {Math.min((item.progressDays / item.targetDays) * 100, 100)}%"
 				></div>
 			</div>
-			<Button class="mt-4 w-full" onclick={() => checkin(item.id)}>今日打卡</Button>
+			<Button class="qx-page-action mt-4" onclick={() => checkin(item.id)}>今日打卡</Button>
 		</Card>
 	{/each}
 {/key}

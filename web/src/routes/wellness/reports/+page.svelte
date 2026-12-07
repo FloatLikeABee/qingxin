@@ -50,7 +50,7 @@
 	<Input label="指标名" bind:value={name} class="mt-3" />
 	<Input label="数值" bind:value class="mt-3" />
 	<Input label="单位" bind:value={unit} class="mt-3" />
-	<Button class="mt-4 w-full" onclick={save}>保存指标</Button>
+	<Button class="qx-page-action mt-4" onclick={save}>保存指标</Button>
 </Card>
 
 <Card>

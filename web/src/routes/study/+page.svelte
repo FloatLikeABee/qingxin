@@ -69,7 +69,7 @@
 							style="width: {Math.min((item.progressDays / item.targetDays) * 100, 100)}%"
 						></div>
 					</div>
-					<Button href="/study/checkin" class="mt-4 w-full">完成今日任务</Button>
+					<Button href="/study/checkin" class="qx-page-action mt-4">完成今日任务</Button>
 				</Card>
 			</BentoItem>
 		{/each}

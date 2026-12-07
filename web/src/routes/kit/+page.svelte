@@ -134,7 +134,7 @@
 
 <Drawer bind:open={drawerOpen} title="底部抽屉">
 	<p class="text-base text-[var(--qx-muted)]">核心操作放在屏幕下半部，拇指能够到。</p>
-	<Button class="mt-5 w-full" onclick={() => (drawerOpen = false)}>完成</Button>
+	<Button class="qx-page-action mt-5" onclick={() => (drawerOpen = false)}>完成</Button>
 </Drawer>
 
 <Modal bind:open={modalOpen} title="模态说明">
