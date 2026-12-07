@@ -2,7 +2,7 @@
 	import { browser } from '$app/env';
 	import { onMount } from 'svelte';
 	import Button from '#lib/components/Button.svelte';
-	import { LINK_CLASS } from '#lib/ui/affordance';
+	import BackLink from '#lib/components/BackLink.svelte';
 	import { a1, indexToCol } from './addr';
 	import { applyEdit, copyTsv, formatSel, insertRow, pasteTsv, redoEdit, undoEdit } from './book';
 	import {
@@ -273,7 +273,7 @@
 
 <div class="report-play" style={sheetCss} data-sheet-theme={darkSheet ? 'dark' : 'light'}>
 	<header class="top qx-glass" data-hud="top">
-		<a href="/modules/games" class="{LINK_CLASS} hud-back" data-hud="back">← 返回目录</a>
+		<BackLink class="hud-back" href="/modules/games" label="← 返回目录" data-hud="back" />
 		<p class="mark" data-hud="mark">{DISCLAIMER}</p>
 		<div class="top-actions" data-hud="actions">
 			<Button variant="secondary" class="hud-btn" onclick={onUndo} disabled={!book.undo.length}
@@ -497,7 +497,7 @@
 		color: var(--qx-muted);
 	}
 
-	.hud-back {
+	.report-play :global(.hud-back) {
 		white-space: nowrap;
 		min-width: 0;
 	}
@@ -869,7 +869,7 @@
 			row-gap: 0.28rem;
 		}
 
-		.hud-back {
+		.report-play :global(.hud-back) {
 			grid-column: 1;
 			grid-row: 1;
 		}

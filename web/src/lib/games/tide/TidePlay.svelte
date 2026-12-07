@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Button from '#lib/components/Button.svelte';
-	import { LINK_CLASS } from '#lib/ui/affordance';
+	import BackLink from '#lib/components/BackLink.svelte';
 	import {
 		chimeTide,
 		setTideMuted,
@@ -252,7 +252,7 @@
 
 <div class="tide-play">
 	<header class="top qx-glass">
-		<a href="/modules/games" class="{LINK_CLASS} shrink-0">← 返回目录</a>
+		<BackLink class="shrink-0" href="/modules/games" label="← 返回目录" />
 		<h1 class="sr-only">{title}</h1>
 		<ul class="stats" aria-label="潮汐进度">
 			<li><b>{world.collected}</b><span>海光 / {STAR_COUNT}</span></li>

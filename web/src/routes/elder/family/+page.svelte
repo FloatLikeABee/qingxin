@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { browser } from '$app/env';
+	import BackLink from '#lib/components/BackLink.svelte';
 	import Button from '#lib/components/Button.svelte';
 	import Card from '#lib/components/Card.svelte';
 	import Input from '#lib/components/Input.svelte';
@@ -76,7 +77,7 @@
 </svelte:head>
 
 <section class="mx-auto max-w-2xl space-y-5">
-	<a href="/elder" class="inline-flex min-h-14 items-center text-lg">← 返回首页</a>
+	<BackLink href="/elder" label="← 返回首页" />
 	<h1 class="text-3xl font-semibold">家人远程设置</h1>
 	<Card class="space-y-3">
 		<h2 class="text-xl font-semibold">绑定与平板登录</h2>

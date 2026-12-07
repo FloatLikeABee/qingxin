@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
-	import { LINK_CLASS } from '#lib/ui/affordance';
+	import BackLink from '#lib/components/BackLink.svelte';
 	import GameCard from '#lib/games/GameCard.svelte';
 	import GameCover from '#lib/games/GameCover.svelte';
 	import { featuredGame, GAME_CATEGORIES, GAMES, gameHref, playHref } from '#lib/games/catalog';
@@ -54,7 +54,7 @@
 </svelte:head>
 
 <section class="games-catalog mx-auto max-w-5xl min-w-0">
-	<a href="/modules" class="{LINK_CLASS} mb-3">← 返回模块中心</a>
+	<BackLink class="mb-3" href="/modules" label="← 返回模块中心" />
 
 	<header
 		class="games-hero qx-glass mt-3 flex flex-col gap-4 rounded-3xl px-4 py-4 sm:flex-row sm:items-center sm:justify-between"

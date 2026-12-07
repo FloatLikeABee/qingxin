@@ -2,7 +2,7 @@
 	import Button from '#lib/components/Button.svelte';
 	import Card from '#lib/components/Card.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
-	import { LINK_CLASS } from '#lib/ui/affordance';
+	import BackLink from '#lib/components/BackLink.svelte';
 	import { retiredBySlug, type RetiredModule } from './catalog';
 
 	let { slug }: { slug: RetiredModule['slug'] } = $props();
@@ -14,7 +14,7 @@
 </svelte:head>
 
 <section class="mx-auto max-w-3xl min-w-0 px-1 py-6" data-retired={slug}>
-	<a href="/modules" class={LINK_CLASS}>← 返回模块中心</a>
+	<BackLink href="/modules" label="← 返回模块中心" />
 	<Card class="mt-4">
 		<EmptyState
 			title="{item?.name ?? '这个模块'}已经从轻心主入口撤下"

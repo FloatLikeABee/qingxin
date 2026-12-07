@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { browser } from '$app/env';
+	import BackLink from '#lib/components/BackLink.svelte';
 	import Card from '#lib/components/Card.svelte';
 	import type { ElderContact } from '#lib/elder/demo';
 	import { getElderStore } from '#lib/elder/store';
@@ -20,7 +21,7 @@
 </svelte:head>
 
 <section class="mx-auto max-w-2xl space-y-5">
-	<a href="/elder" class="inline-flex min-h-14 items-center text-lg">← 返回首页</a>
+	<BackLink href="/elder" label="← 返回首页" />
 	<h1 class="text-3xl font-semibold">电话簿</h1>
 	<p class="text-lg text-[var(--qx-muted)]">大按钮拨号。离线也能打开已保存的号码。</p>
 	<div class="space-y-3">

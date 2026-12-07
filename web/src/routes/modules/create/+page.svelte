@@ -48,6 +48,7 @@
 		loadCachedSnippets,
 		saveCreation
 	} from '#lib/create/store';
+	import BackLink from '#lib/components/BackLink.svelte';
 	import { LINK_CLASS } from '#lib/ui/affordance';
 	import { planBentoSpans } from '#lib/ui/bento';
 	import { pushToast } from '#lib/toast';
@@ -357,7 +358,7 @@
 				<a class={LINK_CLASS} href="/modules/shangban">去上班 →</a>
 			</p>
 		</div>
-		<a class={LINK_CLASS} href="/modules">← 返回模块中心</a>
+		<BackLink href="/modules" label="← 返回模块中心" />
 	</div>
 
 	{#if needLogin}

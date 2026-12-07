@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Button from '#lib/components/Button.svelte';
-	import { LINK_CLASS } from '#lib/ui/affordance';
+	import BackLink from '#lib/components/BackLink.svelte';
 	import { readShooterSave, writeShooterScore, type ShooterSave } from './persist';
 	import {
 		advance,
@@ -321,9 +321,7 @@
 	<header
 		class="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center gap-2 px-3 pt-[max(0.6rem,env(safe-area-inset-top))] md:px-5"
 	>
-		<a href="/modules/games" class="{LINK_CLASS} qx-glass pointer-events-auto shrink-0 px-3">
-			← 返回目录
-		</a>
+		<BackLink class="pointer-events-auto shrink-0" href="/modules/games" label="← 返回目录" />
 		<h1 class="sr-only">{title}</h1>
 		<div class="pointer-events-auto ml-auto flex shrink-0 gap-2">
 			<Button variant="secondary" class="px-4" onclick={togglePause} disabled={world.over}>

@@ -7,7 +7,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import { planBentoSpans } from '#lib/ui/bento';
-	import { LINK_CLASS } from '#lib/ui/affordance';
+	import BackLink from '#lib/components/BackLink.svelte';
 	import { getElderStore } from '#lib/elder/store';
 	import { shanghaiClock } from '#lib/elder/due';
 	import type { ElderContact, ElderReminder } from '#lib/elder/demo';
@@ -72,7 +72,7 @@
 	<Bento>
 		<BentoItem span="full">
 			<div>
-				<a href="/modules" class={LINK_CLASS}>← 返回模块中心</a>
+				<BackLink href="/modules" label="← 返回模块中心" />
 				<p class="mt-3 text-sm text-[var(--qx-muted)]">老人助手</p>
 				<h1 class="text-3xl font-semibold">今天先做这几件</h1>
 				<p class="sr-only">{shanghaiClock(new Date()).date}</p>

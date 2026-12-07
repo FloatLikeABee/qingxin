@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BackLink from '#lib/components/BackLink.svelte';
 	import Button from '#lib/components/Button.svelte';
 	import Card from '#lib/components/Card.svelte';
 	import Input from '#lib/components/Input.svelte';
@@ -31,7 +32,7 @@
 </svelte:head>
 
 <section class="mx-auto max-w-2xl space-y-5">
-	<a href="/elder" class="inline-flex min-h-14 items-center text-lg">← 返回首页</a>
+	<BackLink href="/elder" label="← 返回首页" />
 	<h1 class="text-3xl font-semibold">防诈卫士</h1>
 	<p class="text-lg text-[var(--qx-muted)]">
 		话术来自公开的国家反诈中心宣传，只做信息展示，不是法律意见。

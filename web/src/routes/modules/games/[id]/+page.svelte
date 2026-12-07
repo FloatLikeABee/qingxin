@@ -1,14 +1,10 @@
 <script lang="ts">
+	import BackLink from '#lib/components/BackLink.svelte';
 	import Button from '#lib/components/Button.svelte';
 	import Tag from '#lib/components/Tag.svelte';
 	import GameCover from '#lib/games/GameCover.svelte';
 	import { playHref } from '#lib/games/catalog';
-	import {
-		ENTRANCE_BACK_CLASS,
-		ENTRANCE_BACK_HREF,
-		ENTRANCE_BACK_LABEL,
-		ENTRANCE_BACK_VISIBLE
-	} from '#lib/games/entrance';
+	import { ENTRANCE_BACK_HREF, ENTRANCE_BACK_LABEL } from '#lib/games/entrance';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -20,15 +16,7 @@
 </svelte:head>
 
 <section class="game-entrance" data-game-entrance={data.game.id}>
-	<a
-		href={ENTRANCE_BACK_HREF}
-		class={ENTRANCE_BACK_CLASS}
-		data-entrance-back
-		aria-label={ENTRANCE_BACK_LABEL}
-	>
-		<span class="qx-back-mark" aria-hidden="true"></span>
-		{ENTRANCE_BACK_VISIBLE}
-	</a>
+	<BackLink href={ENTRANCE_BACK_HREF} label={ENTRANCE_BACK_LABEL} data-entrance-back />
 
 	<div class="game-entrance-cover">
 		<GameCover cover={data.game.cover} title={data.game.title} class="h-full w-full" />
