@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
 	assertPotsAboveDock,
 	bootGarden,
@@ -290,6 +290,31 @@ test('old florist and night routes redirect', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: '晴空出击', level: 1 })).toBeVisible();
 });
 
+/** Park in the lower-right. Mid-field enemy fire ends the run before the boss on some seeds. */
+async function holdUntilBoss(page: Page, canvas: Locator) {
+	for (let attempt = 0; attempt < 2; attempt++) {
+		if (attempt > 0) {
+			await page.mouse.up();
+			await page.goto('/modules/games/sky-sortie/play', { waitUntil: 'networkidle' });
+			await expect(canvas).toHaveAttribute('data-ready', '1', { timeout: 20_000 });
+			await expect(canvas).toHaveAttribute('data-fired', '1', { timeout: 5_000 });
+		}
+		const box = await canvas.boundingBox();
+		if (!box) throw new Error('canvas box');
+		const x = box.x + box.width - 16;
+		const y = box.y + box.height - 16;
+		await page.mouse.move(x, y);
+		await page.mouse.down();
+		const started = Date.now();
+		while (Date.now() - started < 35_000) {
+			if ((await canvas.getAttribute('data-boss')) === '1') return box;
+			if ((await canvas.getAttribute('data-over')) === '1') break;
+			await page.waitForTimeout(50);
+		}
+	}
+	throw new Error('晴空出击 ended before the boss');
+}
+
 test('shooter opens from catalog and plays', async ({ page }) => {
 	test.setTimeout(90_000);
 	await boot(page);
@@ -307,11 +332,8 @@ test('shooter opens from catalog and plays', async ({ page }) => {
 	await expect(page.getByText('分数')).toBeVisible();
 	await page.screenshot({ path: 'screenshots/sky-play-smoke-390.png' });
 
-	const box = await canvas.boundingBox();
-	if (!box) throw new Error('canvas box');
-	await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.35);
-	await page.mouse.down();
-	await expect(canvas).toHaveAttribute('data-boss', '1', { timeout: 40_000 });
+	const box = await holdUntilBoss(page, canvas);
+	await expect(canvas).toHaveAttribute('data-boss', '1');
 	await expect(page.getByText('头目来了')).toBeVisible();
 	for (let i = 0; i < 120; i++) {
 		await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.18);
