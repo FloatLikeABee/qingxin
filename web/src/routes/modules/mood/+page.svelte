@@ -384,7 +384,7 @@
 			</div>
 			<Textarea label="一句备注（选填）" bind:value={note} maxlength={99} placeholder="少于 100 字即可" />
 			<p class="text-right text-sm text-[var(--qx-muted)]">{noteCount}/99</p>
-			<Button class="w-full" disabled={pending || !emoji} onclick={submitCheckIn}>记下这一刻</Button>
+			<Button class="qx-page-action" disabled={pending || !emoji} onclick={submitCheckIn}>记下这一刻</Button>
 		</Card>
 
 		{#if insightFull}
@@ -581,12 +581,12 @@
 							/>
 						</label>
 					{/each}
-					<Button class="w-full" onclick={startMixer}>{mixerOn ? '已在播放' : '开始混合'}</Button>
+					<Button class="qx-page-action" onclick={startMixer}>{mixerOn ? '已在播放' : '开始混合'}</Button>
 				</div>
 			{/if}
 		</div>
-		<div class="px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-			<Button class="w-full" variant="secondary" onclick={closeOverlay}>关闭</Button>
+		<div class="flex justify-center px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+			<Button class="qx-page-action" variant="secondary" onclick={closeOverlay}>关闭</Button>
 		</div>
 	</div>
 {/if}

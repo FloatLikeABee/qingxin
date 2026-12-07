@@ -73,7 +73,7 @@
 	</p>
 	<Keypad value={entry.digits} {onkey} />
 	<Button
-		class="mt-4 w-full"
+		class="qx-page-action mt-4"
 		disabled={!entry.digits}
 		onclick={() => (entry = { ...entry, step: 'category' })}
 	>
@@ -97,7 +97,7 @@
 				</button>
 			{/each}
 		</div>
-		<Button class="mt-4 w-full" disabled={!entry.category || pending} onclick={confirm}>
+		<Button class="qx-page-action mt-4" disabled={!entry.category || pending} onclick={confirm}>
 			确认记账
 		</Button>
 	</Card>

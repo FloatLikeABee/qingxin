@@ -67,7 +67,7 @@
 		</select>
 	</label>
 	<Input label="每月限额（元）" bind:value={limitYuan} inputmode="decimal" />
-	<Button class="mt-4 w-full" onclick={saveBudget}>保存预算</Button>
+	<Button class="qx-page-action mt-4" onclick={saveBudget}>保存预算</Button>
 	{#key tick}
 		<ul class="mt-4 space-y-2 text-base">
 			{#each store.budgets as budget (budget.id)}
@@ -96,7 +96,7 @@
 			<option value="yearly">每年</option>
 		</select>
 	</label>
-	<Button class="mt-4 w-full" onclick={saveSub}>添加订阅</Button>
+	<Button class="qx-page-action mt-4" onclick={saveSub}>添加订阅</Button>
 	{#key tick}
 		<p class="mt-3 text-base text-[var(--qx-muted)]">
 			年费合计 {formatYuanLabel(

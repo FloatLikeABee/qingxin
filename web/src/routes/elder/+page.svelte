@@ -142,11 +142,11 @@
 	<p class="text-sm">{medical}</p>
 	{#snippet footer()}
 		<Button
-			class="min-h-14 w-full text-lg"
+			class="qx-page-action min-h-14 text-lg"
 			onclick={() => speak(due?.voiceText || due?.title || '')}
 		>
 			朗读
 		</Button>
-		<Button class="min-h-14 w-full text-lg" onclick={ack}>我已吃药</Button>
+		<Button class="qx-page-action min-h-14 text-lg" onclick={ack}>我已吃药</Button>
 	{/snippet}
 </Modal>

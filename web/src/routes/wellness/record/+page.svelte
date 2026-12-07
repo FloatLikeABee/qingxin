@@ -79,7 +79,7 @@
 	<h2 class="text-lg font-semibold">睡眠打卡</h2>
 	<Input label="睡眠质量 1–5" type="number" min="1" max="5" bind:value={quality} class="mt-3" />
 	<Textarea label="备注（加密保存）" bind:value={note} class="mt-3" />
-	<Button class="mt-4 w-full" onclick={saveSleep}>保存睡眠</Button>
+	<Button class="qx-page-action mt-4" onclick={saveSleep}>保存睡眠</Button>
 </Card>
 
 <Card>
@@ -95,7 +95,7 @@
 	{#if consent}
 		<Input label="开始日期" type="date" bind:value={startDate} class="mt-4" />
 		<Textarea label="症状（加密保存）" bind:value={symptoms} class="mt-3" />
-		<Button class="mt-4 w-full" onclick={saveCycle}>保存周期</Button>
+		<Button class="qx-page-action mt-4" onclick={saveCycle}>保存周期</Button>
 		{#if prediction}
 			<p class="mt-3 text-base">
 				下次预计 {prediction.nextStart}

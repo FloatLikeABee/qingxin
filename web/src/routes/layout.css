@@ -338,6 +338,67 @@ body {
 	}
 }
 
+/* Pair of overview cards: one shared row when the bento is wide enough,
+   content height when the pair stacks. */
+.qx-equal-cards {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-items: stretch;
+	gap: var(--qx-gutter);
+}
+
+.qx-equal-card {
+	min-width: 0;
+	height: auto;
+}
+
+@container qx-bento (min-width: 40rem) {
+	.qx-equal-cards {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.qx-equal-cards > .qx-equal-card {
+		height: 100%;
+	}
+}
+
+/* Stacked empty states keep their own height, with less vertical padding
+   so the overview can sit inside a phone viewport. */
+@container qx-bento (max-width: 39.99rem) {
+	.qx-finance .qx-bento {
+		gap: 0.75rem;
+	}
+
+	.qx-equal-card .qx-empty {
+		padding-top: 0.35rem;
+		padding-bottom: 0.85rem;
+	}
+}
+
+/* Finance scrolls inside the page column. The document stays one viewport. */
+html:has(.qx-finance),
+body:has(.qx-finance) {
+	height: 100dvh;
+	max-height: 100dvh;
+	overflow: hidden;
+}
+
+.qx-shell:has(.qx-finance),
+.qx-shell:has(.qx-finance) .qx-shell-column {
+	height: 100dvh;
+	max-height: 100dvh;
+	min-height: 0;
+	overflow: hidden;
+}
+
+.qx-shell:has(.qx-finance) #qx-main {
+	min-height: 0;
+	overflow-x: hidden;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding-bottom: 0.75rem;
+}
+
 dialog::backdrop {
 	background: rgb(15 23 42 / 0.45);
 }
@@ -532,6 +593,33 @@ dialog::backdrop {
 
 .qx-back:active {
 	transform: scale(0.98);
+}
+
+/* Label-sized primary action. Beats layered width utilities such as w-full,
+   and beats a stretched flex or grid item. */
+.qx-bento-item > a.qx-page-action,
+.qx-bento-item > button.qx-page-action,
+a.qx-page-action,
+button.qx-page-action {
+	display: inline-flex;
+	flex: 0 0 auto;
+	align-self: center;
+	justify-self: start;
+	width: fit-content;
+	max-width: 100%;
+	border-radius: 999px;
+	box-shadow:
+		0 12px 28px -16px color-mix(in oklab, var(--qx-primary) 72%, transparent),
+		inset 0 1px 0 color-mix(in oklab, white 46%, transparent);
+}
+
+a.qx-page-action.qx-glass,
+button.qx-page-action.qx-glass,
+.dark a.qx-page-action.qx-glass,
+.dark button.qx-page-action.qx-glass {
+	box-shadow:
+		0 12px 28px -22px rgb(8 12 20 / 0.45),
+		inset 0 1px 0 color-mix(in oklab, white 48%, transparent);
 }
 
 .qx-back-mark {

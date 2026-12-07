@@ -54,7 +54,7 @@
 	<Card class="space-y-3">
 		<h2 class="text-xl font-semibold">查一查号码</h2>
 		<Input bind:value={phone} label="电话号码" inputmode="tel" placeholder="+86138…" />
-		<Button class="min-h-14 w-full text-lg" onclick={runCheck}>查询</Button>
+		<Button class="qx-page-action min-h-14 text-lg" onclick={runCheck}>查询</Button>
 		{#if check}
 			<p class="text-lg">{check}</p>
 		{/if}

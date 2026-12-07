@@ -46,7 +46,7 @@
 			<p class="mt-2 text-center text-base">
 				{snapshot.water.totalMl} / {snapshot.water.targetMl} ml
 			</p>
-			<Button class="mt-4 w-full" onclick={addCup}>+1 杯（250 ml）</Button>
+			<Button class="qx-page-action mt-4" onclick={addCup}>+1 杯（250 ml）</Button>
 		</Card>
 	</BentoItem>
 	<BentoItem span="wide">
@@ -62,7 +62,8 @@
 			{:else}
 				<p class="mt-2 text-base text-[var(--qx-muted)]">还没有睡眠打卡。</p>
 			{/if}
-			<Button href="/wellness/record" variant="secondary" class="mt-4 w-full">去记录</Button>
+			<Button href="/wellness/record" variant="secondary" class="qx-page-action mt-4">去记录</Button
+			>
 		</Card>
 	</BentoItem>
 	<BentoItem span="full">

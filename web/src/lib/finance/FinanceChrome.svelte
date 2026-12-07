@@ -38,6 +38,16 @@
 		--qx-income: #16a34a;
 	}
 
+	@media (max-width: 700px) {
+		.qx-finance > :global(:not(:last-child)) {
+			margin-block-end: 0.75rem;
+		}
+
+		.qx-finance > :global(:not(:first-child)) {
+			margin-block-start: 0;
+		}
+	}
+
 	:global(.dark) .qx-finance {
 		--qx-expense: #fb7185;
 		--qx-income: #34d399;
