@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GOODS, SKUS, type SkuId } from './goods';
 import { CHECKOUT, COLS, ENTRANCE, QUEUE, ROWS, SHELF_SPOTS, TILE, worldX, worldZ } from './layout';
+import { storeRoomPalette, type StoreRoomLight } from './lighting';
 import { truckPhase, truckProgress, type SimState } from './sim';
 
 export interface StoreScene {
@@ -31,10 +32,10 @@ function canvasTexture(draw: (ctx: CanvasRenderingContext2D, size: number) => vo
 	return texture;
 }
 
-function floorTexture(dark: boolean) {
+function floorTexture(room: StoreRoomLight) {
 	return canvasTexture((ctx, size) => {
-		const a = dark ? '#1d314c' : '#f6ead6';
-		const b = dark ? '#243a58' : '#e7f0fb';
+		const a = room.floorA;
+		const b = room.floorB;
 		const step = size / 8;
 		for (let y = 0; y < 8; y++) {
 			for (let x = 0; x < 8; x++) {
@@ -42,7 +43,7 @@ function floorTexture(dark: boolean) {
 				ctx.fillRect(x * step, y * step, step + 1, step + 1);
 			}
 		}
-		ctx.strokeStyle = dark ? 'rgba(96,165,250,0.22)' : 'rgba(59,130,246,0.2)';
+		ctx.strokeStyle = room.floorLine;
 		ctx.lineWidth = 2;
 		for (let i = 0; i <= 8; i++) {
 			const p = i * step;
@@ -222,12 +223,12 @@ export function mountStoreScene(canvas: HTMLCanvasElement): StoreScene | null {
 
 	let truck: ReturnType<typeof THREE.Group> | null = null;
 
-	function paintFloor() {
+	function paintFloor(room: StoreRoomLight) {
 		if (floorTex) {
 			floorTex.dispose();
 			textures.splice(textures.indexOf(floorTex), 1);
 		}
-		floorTex = floorTexture(isDark());
+		floorTex = floorTexture(room);
 		floorTex.wrapS = THREE.RepeatWrapping;
 		floorTex.wrapT = THREE.RepeatWrapping;
 		floorTex.repeat.set(COLS / 2, ROWS / 2);
@@ -239,18 +240,23 @@ export function mountStoreScene(canvas: HTMLCanvasElement): StoreScene | null {
 	}
 
 	function applyPalette() {
-		const dark = isDark();
-		hemi.color.set(dark ? 0x8fb4e8 : 0xb9d7ff);
-		hemi.groundColor.set(dark ? 0x1b283c : 0xe8d5b5);
-		wood.color.set(dark ? 0x8a5a38 : 0xc48a58);
-		cream.color.set(dark ? 0x2a3b52 : 0xf8efe2);
-		wall.color.set(dark ? 0x1c2e46 : 0xe7f1fc);
-		trim.color.set(dark ? 0x60a5fa : 0x3b82f6);
-		asphalt.color.set(dark ? 0x1a2740 : 0xb9cbe0);
-		scene.background = new THREE.Color(dark ? 0x122033 : 0xd5e6f8);
-		sun.intensity = dark ? 0.9 : 1.35;
-		pendant.intensity = dark ? 1.4 : 1.1;
-		paintFloor();
+		const room = storeRoomPalette(isDark());
+		hemi.color.set(room.hemiSky);
+		hemi.groundColor.set(room.hemiGround);
+		hemi.intensity = room.hemi;
+		wood.color.set(room.wood);
+		cream.color.set(room.cream);
+		wall.color.set(room.wall);
+		trim.color.set(room.trim);
+		asphalt.color.set(room.asphalt);
+		scene.background = new THREE.Color(room.background);
+		sun.intensity = room.sun;
+		pendant.intensity = room.pendant;
+		windowLight.intensity = room.window;
+		renderer.toneMappingExposure = room.exposure;
+		canvas.dataset.roomLight = room.mode;
+		canvas.dataset.sun = String(room.sun);
+		paintFloor(room);
 	}
 
 	function buildStatic() {
