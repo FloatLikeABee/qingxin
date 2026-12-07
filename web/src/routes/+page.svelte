@@ -9,7 +9,6 @@
 	import { SHAPES } from '#lib/jimutai/pieces';
 	import { FLOORS } from '#lib/shangban/floors';
 	import ModuleBoard from '#lib/shell/ModuleBoard.svelte';
-	import { LINK_CLASS } from '#lib/ui/affordance';
 
 	const hour = new Date().getHours();
 	const greeting = hour < 12 ? '早安' : hour < 18 ? '下午好' : '夜安';
@@ -92,17 +91,19 @@
 		<BentoItem span="wide">
 			<a href="/modules/secrets" class="group block h-full">
 				<Card class="h-full transition motion-safe:group-hover:-translate-y-0.5">
-					<div
-						class="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl text-white"
-						style="background:#C45C6A"
-					>
-						<Icon name="envelope" />
+					<div class="flex items-start justify-between gap-3">
+						<div
+							class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white"
+							style="background:#C45C6A"
+						>
+							<Icon name="envelope" />
+						</div>
+						<Icon name="chevron" class="mt-2 h-5 w-5 shrink-0 text-[var(--qx-muted)]" />
 					</div>
-					<h2 class="text-lg font-semibold">秘密</h2>
+					<h2 class="mt-5 text-lg font-semibold">秘密</h2>
 					<p class="mt-1 text-base text-[var(--qx-muted)]">
 						把不想公开的话写成信。信箱回信，贴在木板上。
 					</p>
-					<span class="{LINK_CLASS} mt-3">打开信箱 <Icon name="chevron" class="h-4 w-4" /></span>
 				</Card>
 			</a>
 		</BentoItem>

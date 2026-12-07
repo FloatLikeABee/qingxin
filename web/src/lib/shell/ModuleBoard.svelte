@@ -4,7 +4,6 @@
 	import Card from '#lib/components/Card.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { MODULES } from '#lib/modules';
-	import { LINK_CLASS } from '#lib/ui/affordance';
 	import { planBentoSpans } from '#lib/ui/bento';
 
 	let { heading = true }: { heading?: boolean } = $props();
@@ -35,7 +34,6 @@
 					</div>
 					<h2 class="mt-5 text-lg font-semibold">{item.name}</h2>
 					<p class="mt-1 text-base text-[var(--qx-muted)]">{item.summary}</p>
-					<span class="{LINK_CLASS} mt-3">打开</span>
 				</Card>
 			</a>
 		</BentoItem>
