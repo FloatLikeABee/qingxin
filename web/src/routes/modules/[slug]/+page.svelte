@@ -56,9 +56,7 @@
 						icon="spark"
 					>
 						{#snippet action()}
-							{#if data.module.slug === 'elder'}
-								<Button href="/elder">打开老人助手</Button>
-							{:else if data.module.slug === 'pet'}
+							{#if data.module.slug === 'pet'}
 								<Button href="/pets">打开宠物</Button>
 							{:else}
 								<Button href="/modules">返回模块中心</Button>
