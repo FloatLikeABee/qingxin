@@ -14,6 +14,24 @@ import {
 	type KitchenHitMode,
 	type KitchenWorld
 } from './sim';
+import {
+	PIXEL_ANISOTROPY,
+	PIXEL_FILTER,
+	PIXEL_MIPMAPS,
+	SURFACE_TEX_PX,
+	bowlCells,
+	cookParts,
+	foodMesh,
+	plateCells,
+	spoonParts,
+	surfacePixels,
+	surfaceRepeat,
+	voxelQuads,
+	wokCells,
+	wokHandleCells,
+	type Cell,
+	type SurfaceKind
+} from './pixels';
 
 export type KitchenHit =
 	| { zone: 'bowl'; kind: FoodKind }
@@ -105,10 +123,52 @@ export function mountKitchenScene(canvas: HTMLCanvasElement): KitchenScene | nul
 	const cyl = keepGeo(new THREE.CylinderGeometry(1, 1, 1, 20));
 	const cone = keepGeo(new THREE.ConeGeometry(1, 1, 10));
 
-	const wood = keepMat(mat(0x8b5a32, { roughness: 0.82 }));
+	const textures: Array<{ dispose: () => void }> = [];
+
+	function pixelMaterial(kind: SurfaceKind, worldU: number, worldV: number) {
+		const rgb = surfacePixels(kind);
+		const image = document.createElement('canvas');
+		image.width = SURFACE_TEX_PX;
+		image.height = SURFACE_TEX_PX;
+		const ctx = image.getContext('2d');
+		const tex = new THREE.CanvasTexture(image);
+		if (ctx) {
+			const pixels = ctx.createImageData(SURFACE_TEX_PX, SURFACE_TEX_PX);
+			for (let i = 0, p = 0; i < rgb.length; i += 3, p += 4) {
+				pixels.data[p] = rgb[i] ?? 0;
+				pixels.data[p + 1] = rgb[i + 1] ?? 0;
+				pixels.data[p + 2] = rgb[i + 2] ?? 0;
+				pixels.data[p + 3] = 255;
+			}
+			ctx.putImageData(pixels, 0, 0);
+		}
+		tex.colorSpace = THREE.SRGBColorSpace;
+		tex.magFilter = PIXEL_FILTER === 'nearest' ? THREE.NearestFilter : THREE.LinearFilter;
+		tex.minFilter =
+			PIXEL_FILTER === 'nearest' ? THREE.NearestFilter : THREE.LinearMipmapLinearFilter;
+		tex.generateMipmaps = PIXEL_MIPMAPS;
+		tex.wrapS = THREE.RepeatWrapping;
+		tex.wrapT = THREE.RepeatWrapping;
+		tex.anisotropy = PIXEL_ANISOTROPY;
+		const repeat = surfaceRepeat(worldU, worldV);
+		tex.repeat.set(repeat.u, repeat.v);
+		tex.needsUpdate = true;
+		textures.push(tex);
+		return keepMat(
+			new THREE.MeshStandardMaterial({
+				map: tex,
+				color: 0xffffff,
+				roughness: 0.92,
+				metalness: 0.02
+			})
+		);
+	}
+
+	const wood = pixelMaterial('counter', 7.2, 4.1);
 	const woodDark = keepMat(mat(0x5a341c, { roughness: 0.88 }));
-	const tile = keepMat(mat(0xe8d9c0, { roughness: 0.9 }));
-	const wall = keepMat(mat(0xf7ead2, { roughness: 0.92 }));
+	const tile = pixelMaterial('floor', 12, 10);
+	const wall = pixelMaterial('wall', 10, 4.2);
+	const apronWood = pixelMaterial('apron', 7.2, 0.85);
 	const iron = keepMat(mat(0x2b2b2e, { metalness: 0.55, roughness: 0.38 }));
 	const ceramic = keepMat(mat(0xf4f1ea, { roughness: 0.45 }));
 	const flameMat = keepMat(
@@ -118,6 +178,9 @@ export function mountKitchenScene(canvas: HTMLCanvasElement): KitchenScene | nul
 		new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.28 })
 	);
 	const ghost = keepMat(mat(0x222, { transparent: true, opacity: 0 }));
+	const invisible = keepMat(
+		new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+	);
 
 	const sun = new THREE.DirectionalLight(0xfff4e0, 1.35);
 	sun.position.set(-2.4, 6.2, 3.2);
@@ -151,7 +214,7 @@ export function mountKitchenScene(canvas: HTMLCanvasElement): KitchenScene | nul
 	counter.castShadow = true;
 	scene.add(counter);
 
-	const apron = new THREE.Mesh(box, woodDark);
+	const apron = new THREE.Mesh(box, apronWood);
 	apron.scale.set(7.2, 0.85, 0.18);
 	apron.position.set(0, -0.5, 2.05);
 	scene.add(apron);
@@ -165,87 +228,61 @@ export function mountKitchenScene(canvas: HTMLCanvasElement): KitchenScene | nul
 		});
 	}
 
-	const unit = 0.034;
+	const voxelGeos = new Map<string, Geo>();
 
-	function voxels(
-		add: (mesh: Mesh, part?: string) => void,
-		material: StdMat,
-		cells: Array<[number, number, number]>,
-		part?: string
-	) {
-		for (const [x, y, z] of cells) {
-			const mesh = new THREE.Mesh(box, material);
-			mesh.scale.set(unit, unit, unit);
-			mesh.position.set(x * unit, y * unit + unit * 0.5, z * unit);
-			add(mesh, part);
+	function voxelGeometry(key: string, cells: readonly Cell[], voxel: number) {
+		const cached = voxelGeos.get(key);
+		if (cached) return cached;
+		const quads = voxelQuads(cells);
+		const positions = new Float32Array(quads.length * 18);
+		const normals = new Float32Array(quads.length * 18);
+		let offset = 0;
+		for (const quad of quads) {
+			const pts = quad.corners.map(([x, y, z]) => [
+				(x - 0.5) * voxel,
+				y * voxel,
+				(z - 0.5) * voxel
+			]);
+			for (const index of [0, 1, 2, 0, 2, 3]) {
+				const point = pts[index]!;
+				positions[offset] = point[0]!;
+				positions[offset + 1] = point[1]!;
+				positions[offset + 2] = point[2]!;
+				normals[offset] = quad.normal[0];
+				normals[offset + 1] = quad.normal[1];
+				normals[offset + 2] = quad.normal[2];
+				offset += 3;
+			}
 		}
+		const geo = keepGeo(new THREE.BufferGeometry());
+		geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+		geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+		geo.computeBoundingSphere();
+		voxelGeos.set(key, geo);
+		return geo;
 	}
 
-	function foodCells(kind: FoodKind, fine: boolean): Array<[number, number, number]> {
-		const cells: Array<[number, number, number]> = [];
-		const push = (x: number, y: number, z: number) => cells.push([x, y, z]);
-		if (kind === 'veg') {
-			for (let x = -2; x <= 2; x++) {
-				for (let z = -1; z <= 1; z++) push(x, 0, z);
-			}
-			push(-1, 1, 0);
-			push(0, 1, 1);
-			push(1, 1, -1);
-			if (fine) {
-				push(-3, 0, 0);
-				push(3, 0, 0);
-				push(0, 1, -1);
-				push(2, 1, 0);
-				push(-2, 1, 1);
-			}
-		} else if (kind === 'meat') {
-			for (let x = -1; x <= 2; x++) for (let z = 0; z <= 2; z++) push(x, 0, z);
-			for (let x = -2; x <= 1; x++) for (let z = -2; z <= -1; z++) push(x, 0, z);
-			if (fine) {
-				push(0, 1, 1);
-				push(-1, 1, 0);
-				push(1, 1, -1);
-			}
-		} else if (kind === 'egg') {
-			for (let x = -2; x <= 2; x++) {
-				for (let z = -2; z <= 2; z++) {
-					if (Math.abs(x) + Math.abs(z) <= 3) push(x, 0, z);
-				}
-			}
-		} else if (kind === 'dough') {
-			for (let x = -1; x <= 1; x++) {
-				for (let z = -1; z <= 1; z++) {
-					push(x, 0, z);
-					if (fine && Math.abs(x) + Math.abs(z) < 2) push(x, 1, z);
-				}
-			}
-			push(0, fine ? 2 : 1, 0);
-		} else if (kind === 'tofu') {
-			for (let x = -1; x <= 1; x++) {
-				for (let z = -1; z <= 1; z++) {
-					if (!fine && x === 0 && z === 0) continue;
-					push(x, 0, z);
-					push(x, 1, z);
-				}
-			}
-		} else {
-			const curve: Array<[number, number]> = [
-				[-3, 1],
-				[-2, 0],
-				[-1, -1],
-				[0, -1],
-				[1, 0],
-				[2, 1],
-				[3, 2]
-			];
-			for (const [x, z] of curve) {
-				push(x, 0, z);
-				if (fine) push(x, 1, z);
-			}
-			push(-4, 0, 2);
-			push(-4, 1, 2);
-		}
-		return cells;
+	function placeVoxels(
+		parent: Group,
+		material: StdMat,
+		cells: readonly Cell[],
+		voxel: number,
+		key: string,
+		opts?: { shadow?: boolean; hit?: boolean; zone?: object; part?: string }
+	) {
+		if (cells.length === 0) return null;
+		const mesh = new THREE.Mesh(voxelGeometry(key, cells, voxel), material);
+		mesh.castShadow = opts?.shadow !== false;
+		mesh.receiveShadow = true;
+		if (opts?.zone || opts?.part) mesh.userData = { ...(opts.zone ?? {}), part: opts?.part };
+		parent.add(mesh);
+		if (opts?.hit) hitList.push(mesh);
+		return mesh;
+	}
+
+	function release(group: Group) {
+		forgetHits(group);
+		group.clear();
 	}
 
 	function paintFood(
@@ -256,34 +293,28 @@ export function mountKitchenScene(canvas: HTMLCanvasElement): KitchenScene | nul
 		zone: object,
 		fine = true
 	) {
-		forgetHits(group);
-		group.clear();
-		const add = (mesh: Mesh, part?: string) => {
-			mesh.castShadow = true;
-			mesh.userData = { ...zone, part };
-			group.add(mesh);
-			hitList.push(mesh);
-		};
-		voxels(add, body, foodCells(kind, fine));
-		if (kind === 'egg') {
-			voxels(add, yolk ?? body, [[0, 1, 0], ...(fine ? ([[0, 1, 1], [1, 1, 0]] as Array<[number, number, number]>) : [])], 'yolk');
+		release(group);
+		const model = foodMesh(kind, fine);
+		const detail = fine ? 'fine' : 'coarse';
+		placeVoxels(group, body, model.body, model.voxel, `food:${kind}:${detail}:body`, {
+			hit: true,
+			zone,
+			part: 'body'
+		});
+		if (model.yolk.length > 0) {
+			placeVoxels(group, yolk ?? body, model.yolk, model.voxel, `food:${kind}:${detail}:yolk`, {
+				hit: true,
+				zone,
+				part: 'yolk'
+			});
 		}
 		const pad = new THREE.Mesh(sphere, ghost);
 		pad.scale.set(0.16, 0.1, 0.16);
 		pad.position.y = 0.04;
-		add(pad, 'hit');
+		pad.userData = { ...zone, part: 'hit' };
+		group.add(pad);
+		hitList.push(pad);
 		group.userData = zone;
-	}
-
-	function voxelRing(parent: Group, material: StdMat, count: number, radius: number, y: number, size: number) {
-		for (let i = 0; i < count; i++) {
-			const a = (i / count) * Math.PI * 2;
-			const mesh = new THREE.Mesh(box, material);
-			mesh.scale.set(size, size, size);
-			mesh.position.set(Math.cos(a) * radius, y, Math.sin(a) * radius);
-			mesh.castShadow = true;
-			parent.add(mesh);
-		}
 	}
 
 	function tint(group: Group, kind: FoodKind, doneness: number, body: StdMat, yolk: StdMat | null) {
@@ -295,16 +326,12 @@ export function mountKitchenScene(canvas: HTMLCanvasElement): KitchenScene | nul
 	const bowls: Group[] = [];
 	const bowlFood: Group[] = [];
 	const bowlHits: Mesh[] = [];
+	const bowlModel = bowlCells();
 	FOOD_KINDS.forEach((kind) => {
 		const pos = bowlWorld(kind);
 		const bowl = new THREE.Group();
 		bowl.position.set(pos.x, 0.14, pos.z);
-		voxelRing(bowl, ceramic, 16, 0.2, 0.05, 0.045);
-		voxelRing(bowl, ceramic, 12, 0.16, 0.02, 0.04);
-		const base = new THREE.Mesh(cyl, ceramic);
-		base.scale.set(0.16, 0.025, 0.16);
-		base.position.y = 0.01;
-		bowl.add(base);
+		placeVoxels(bowl, ceramic, bowlModel.cells, bowlModel.voxel, 'bowl');
 		scene.add(bowl);
 		bowls.push(bowl);
 		const body = keepMat(mat(pieceColor(kind, 0)));
@@ -326,18 +353,10 @@ export function mountKitchenScene(canvas: HTMLCanvasElement): KitchenScene | nul
 	const panGroup = new THREE.Group();
 	panGroup.position.set(0, 0.16, 0.08);
 	const wok = new THREE.Group();
-	voxelRing(wok, iron, 28, 0.62, 0.06, 0.055);
-	voxelRing(wok, iron, 20, 0.48, 0.02, 0.05);
-	const wokFloor = new THREE.Mesh(cyl, iron);
-	wokFloor.scale.set(0.42, 0.03, 0.42);
-	wokFloor.position.y = 0.02;
-	wok.add(wokFloor);
-	for (let i = 0; i < 6; i++) {
-		const bit = new THREE.Mesh(box, woodDark);
-		bit.scale.set(0.07, 0.05, 0.07);
-		bit.position.set(0.72 + i * 0.07, 0.08, 0);
-		wok.add(bit);
-	}
+	const wokModel = wokCells();
+	const handleModel = wokHandleCells();
+	placeVoxels(wok, iron, wokModel.cells, wokModel.voxel, 'wok');
+	placeVoxels(wok, woodDark, handleModel.cells, handleModel.voxel, 'wok-handle');
 	const panHit = new THREE.Mesh(cyl, keepMat(mat(0x222, { transparent: true, opacity: 0 })));
 	panHit.scale.set(0.82, 0.16, 0.82);
 	panHit.position.y = 0.16;
@@ -348,38 +367,31 @@ export function mountKitchenScene(canvas: HTMLCanvasElement): KitchenScene | nul
 
 	const steel = keepMat(mat(0xd5dbe3, { metalness: 0.62, roughness: 0.28 }));
 	const apronMat = keepMat(mat(0xf4efe4));
+	const skinMat = keepMat(mat(0xf2c7a4));
+	const hairMat = keepMat(mat(0x3a2416));
+	const eyeMat = keepMat(mat(0x2c241c));
 	const cook = new THREE.Group();
 	cook.name = 'cook';
-	const torso = new THREE.Mesh(box, apronMat);
-	torso.scale.set(0.26, 0.36, 0.16);
-	torso.position.y = 0.46;
-	const head = new THREE.Mesh(box, keepMat(mat(0xf2c7a4)));
-	head.scale.set(0.16, 0.16, 0.16);
-	head.position.y = 0.74;
-	const hair = new THREE.Mesh(box, keepMat(mat(0x3a2416)));
-	hair.scale.set(0.17, 0.06, 0.17);
-	hair.position.y = 0.84;
-	cook.add(torso, head, hair);
+	const cookModel = cookParts();
+	placeVoxels(cook, apronMat, cookModel.apron, cookModel.voxel, 'cook-apron');
+	placeVoxels(cook, skinMat, cookModel.skin, cookModel.voxel, 'cook-skin');
+	placeVoxels(cook, hairMat, cookModel.hair, cookModel.voxel, 'cook-hair');
+	placeVoxels(cook, eyeMat, cookModel.eyes, cookModel.voxel, 'cook-eyes', { shadow: false });
 	scene.add(cook);
 
 	const spoon = new THREE.Group();
 	spoon.name = 'spoon';
-	const spoonHandle = new THREE.Mesh(box, woodDark);
-	spoonHandle.scale.set(0.9, 0.055, 0.055);
-	spoonHandle.position.set(0.48, 0.08, 0);
-	const spoonNeck = new THREE.Mesh(box, steel);
-	spoonNeck.scale.set(0.22, 0.05, 0.08);
-	spoonNeck.position.set(-0.05, 0.05, 0);
-	const spoonHead = new THREE.Mesh(sphere, steel);
-	spoonHead.scale.set(0.2, 0.07, 0.3);
-	spoonHead.position.set(-0.28, 0.05, 0);
-	spoonHead.userData = { zone: 'pan' };
-	const spoonBowl = new THREE.Mesh(sphere, steel);
-	spoonBowl.scale.set(0.12, 0.04, 0.18);
-	spoonBowl.position.set(-0.28, 0.08, 0);
-	spoon.add(spoonHandle, spoonNeck, spoonHead, spoonBowl);
+	const spoonModel = spoonParts();
+	placeVoxels(spoon, woodDark, spoonModel.handle, spoonModel.voxel, 'spoon-handle');
+	placeVoxels(spoon, steel, spoonModel.neck, spoonModel.voxel, 'spoon-neck');
+	placeVoxels(spoon, steel, spoonModel.head, spoonModel.voxel, 'spoon-head');
+	const spoonHit = new THREE.Mesh(sphere, invisible);
+	spoonHit.scale.set(0.22, 0.08, 0.32);
+	spoonHit.position.set(-0.28, 0.05, 0);
+	spoonHit.userData = { zone: 'pan' };
+	spoon.add(spoonHit);
 	panGroup.add(spoon);
-	hitList.push(spoonHead);
+	hitList.push(spoonHit);
 
 	const flameGroup = new THREE.Group();
 	flameGroup.position.set(0, 0.1, 0.08);
@@ -408,15 +420,12 @@ export function mountKitchenScene(canvas: HTMLCanvasElement): KitchenScene | nul
 	const plateBody: StdMat[] = [];
 	const plateYolk: Array<StdMat | null> = [];
 	const platedKind: Array<FoodKind | null> = [];
+	const plateModel = plateCells();
 	for (let i = 0; i < 8; i++) {
 		const pos = plateWorld(i);
 		const plate = new THREE.Group();
 		plate.position.set(pos.x, 0.12, pos.z);
-		voxelRing(plate, ceramic, 18, 0.26, 0.055, 0.052);
-		voxelRing(plate, ceramic, 14, 0.2, 0.02, 0.046);
-		const plateBase = new THREE.Mesh(cyl, ceramic);
-		plateBase.scale.set(0.22, 0.022, 0.22);
-		plate.add(plateBase);
+		placeVoxels(plate, ceramic, plateModel.cells, plateModel.voxel, 'plate');
 		scene.add(plate);
 		plates.push(plate);
 		const plateHit = new THREE.Mesh(cyl, keepMat(mat(0x222, { transparent: true, opacity: 0 })));
@@ -623,6 +632,7 @@ export function mountKitchenScene(canvas: HTMLCanvasElement): KitchenScene | nul
 			renderer.dispose();
 			geos.forEach((g) => g.dispose());
 			mats.forEach((m) => m.dispose());
+			textures.forEach((tex) => tex.dispose());
 		},
 		hit(clientX, clientY, mode = 'pick') {
 			const rect = canvas.getBoundingClientRect();
