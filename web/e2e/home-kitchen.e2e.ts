@@ -139,6 +139,8 @@ test.describe('烹饪', () => {
 		await expect(stove).toHaveAttribute('data-pan', '0');
 		await expect(stove).toHaveAttribute('data-heat', 'off');
 		await expect(stove).toHaveAttribute('data-spoon', '1');
+		await expect(stove).toHaveAttribute('data-voxels-per-m', '100');
+		await expect(stove).toHaveAttribute('data-texels-per-m', '64');
 		await expect(page.getByText('没有订单')).toHaveCount(0);
 		await expect(page.locator('[data-order-label]')).toContainText('客人想吃');
 		await expect(page.getByRole('timer')).toHaveCount(0);
