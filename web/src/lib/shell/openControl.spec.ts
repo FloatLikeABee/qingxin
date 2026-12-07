@@ -76,7 +76,8 @@ describe('redundant Open controls', () => {
 	it('leaves Open controls that are the only way to open something', () => {
 		expect(source('src/routes/+page.svelte')).toContain('>打开模块中心</Button>');
 		expect(source('src/routes/kit/+page.svelte')).toContain('打开模块中心');
-		expect(source('src/routes/modules/[slug]/+page.svelte')).toContain('>打开老人助手</Button>');
+		expect(source('src/routes/modules/[slug]/+page.svelte')).not.toContain('打开老人助手');
+		expect(source('src/routes/modules/elder/+page.ts')).toContain("redirect(302, '/elder')");
 		expect(source('src/routes/modules/[slug]/+page.svelte')).toContain('>打开宠物</Button>');
 		expect(source('src/routes/pets/+page.svelte')).toContain('>打开档案</Button>');
 		expect(source('src/lib/games/catalog.ts')).toContain("playCta: '打开年报'");
