@@ -362,8 +362,13 @@ test.describe('space-glass shell', () => {
 			await page.goto('/modules', { waitUntil: 'networkidle' });
 			await expect(header).toBeVisible();
 			const moduleStart = await header.evaluate((el) => el.getBoundingClientRect().top);
-			await page.evaluate(() => window.scrollTo(0, 520));
-			await expect.poll(async () => page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
+			// Tiles no longer include an Open label, so a 1280 board may scroll less than 200px.
+			const maxScroll = await page.evaluate(
+				() => document.documentElement.scrollHeight - window.innerHeight
+			);
+			expect(maxScroll).toBeGreaterThan(0);
+			await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+			await expect.poll(async () => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 			expect(
 				Math.abs((await header.evaluate((el) => el.getBoundingClientRect().top)) - moduleStart)
 			).toBeLessThan(2);
